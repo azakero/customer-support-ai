@@ -1,10 +1,25 @@
 from fastapi import FastAPI
+from app.core.config import settings
+from app.api.routes.tickets import router as ticket_router
 
 app = FastAPI(
-    title="Customer Support AI API",
-    version="0.1.0"
+    title=settings.app_name,
+    version=settings.app_version,
 )
+
+app.include_router(ticket_router)
 
 @app.get("/")
 def root():
-    return {"message": "Customer Support AI API is running"}
+    return {
+        "message": settings.app_name,
+        "version": settings.app_version,
+        "docs": "/docs",
+    }
+
+
+@app.get("/health")
+def health():
+    return {
+        "status": "healthy",
+    }
