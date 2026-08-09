@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from app.core.config import settings
 from app.api.routes.tickets import router as ticket_router
+from app.api.routes.intent import router as intent_router
 
 app = FastAPI(
     title=settings.app_name,
@@ -8,6 +9,7 @@ app = FastAPI(
 )
 
 app.include_router(ticket_router)
+app.include_router(intent_router)
 
 @app.get("/")
 def root():
