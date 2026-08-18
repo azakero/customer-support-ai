@@ -7,10 +7,7 @@ from app.schemas.intent import (
 
 router = APIRouter(prefix="/intent", tags=["Intent"])
 
-@router.post(
-    "/predict",
-    response_model=IntentResponse,
-)
+@router.post("/predict", response_model=IntentResponse)
 def predict(request: IntentRequest):
     return predict_intent(
         request.customer_message,

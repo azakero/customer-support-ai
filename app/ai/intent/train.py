@@ -11,20 +11,7 @@ from sklearn.svm import LinearSVC
 from sklearn.calibration import CalibratedClassifierCV
 
 # Evaluation metrics.
-from sklearn.metrics import (
-    accuracy_score,
-    classification_report,
-    confusion_matrix,
-)
-
-from sklearn.pipeline import Pipeline
-
-# Custom preprocessing functions.
-from app.ai.preprocess import (
-    clean_text,
-    process_tokens,
-    tokenize_text,
-)
+from sklearn.metrics import (accuracy_score, classification_report, confusion_matrix, f1_score)
 
 # Intent preprocessing pipeline
 from app.ai.intent.utils import preprocess_for_intent
@@ -42,7 +29,7 @@ TRAIN_DATA = BASE_DIR / "datasets" / "raw" / "banking77_train.csv"
 TEST_DATA = BASE_DIR / "datasets" / "raw" / "banking77_test.csv"
 
 # Directory where trained models will be saved.
-MODEL_DIR = BASE_DIR / "models"
+MODEL_DIR = BASE_DIR / "models" / "intent"
 MODEL_DIR.mkdir(exist_ok=True)
 
 
@@ -64,11 +51,11 @@ test_df["processed_text"] = test_df["text"].apply(preprocess_for_intent)
 
 # X = input text
 X_train = train_df["processed_text"]
-X_test = test_df["processed_text"]
+X_test  = test_df["processed_text"]
 
 # y = correct intent labels
 y_train = train_df["label_text"]
-y_test = test_df["label_text"]
+y_test  = test_df["label_text"]
 
 
 # ---------------------------------------------------------------------
@@ -76,7 +63,6 @@ y_test = test_df["label_text"]
 # ---------------------------------------------------------------------
 
 vectorizer = TfidfVectorizer(
-
     # Text is already lowercased during preprocessing.
     lowercase=False,
 
@@ -108,7 +94,6 @@ X_test_vectorized = vectorizer.transform(X_test)
 
 # LOGISTIC REGRESSION
 # classifier = LogisticRegression(
-
 #     # Allow more optimization iterations to ensure convergence.
 #     max_iter=1000,
 
@@ -150,37 +135,42 @@ print(f"Accuracy: {accuracy:.4f}")
 print(classification_report(y_test, predictions))
 
 # Matrix showing which intents are confused with others.
-cm = confusion_matrix(y_test, predictions)
+print(confusion_matrix(y_test, predictions))
 
-print(cm)
+# F1 Score
+macro_f1 = f1_score(y_test, predictions, average="macro")
+
+print(f"Macro F1: {macro_f1:.4f}")
 
 
 # ---------------------------------------------------------------------
-# Save trained model - LogisticRegression
+# Save trained model and vectorizer - LogisticRegression
 # ---------------------------------------------------------------------
 
-# # Save the trained Logistic Regression model.
+# Save the trained Logistic Regression model.
 # joblib.dump(
 #     classifier,
-#     MODEL_DIR / "intent_classifier.joblib",
+#     MODEL_DIR / "intent_classifier_logistic.joblib",
 # )
 
-# # Save the TF-IDF vocabulary.
+# Save the TF-IDF vocabulary.
 # # This MUST be reused during prediction.
 # joblib.dump(
 #     vectorizer,
-#     MODEL_DIR / "tfidf_vectorizer.joblib",
+#     MODEL_DIR / "tfidf_vectorizer_logistic.joblib",
 # )
 
 # ---------------------------------------------------------------------
-# Save trained model - SVC
+# Save trained model and vectorizer - SVC
 # ---------------------------------------------------------------------
 
+# Save the trained Calibrated SVC model.
 joblib.dump(
     classifier,
     MODEL_DIR / "intent_classifier_svc.joblib",
 )
 
+# Save the TF-IDF vocabulary.
 joblib.dump(
     vectorizer,
     MODEL_DIR / "tfidf_vectorizer_svc.joblib",

@@ -6,86 +6,72 @@ customer-suppoprt-ai/
 ├── alembic.ini
 ├── app
 │   ├── ai
-│   │   ├── classifier.py
+│   │   ├── embeddings
+│   │   │   └── __init__.py
+│   │   ├── intent
+│   │   │   ├── loader.py
+│   │   │   ├── predict.py
+│   │   │   ├── train.py
+│   │   │   ├── utils.py
+│   │   │   ├── __init__.py
 │   │   ├── preprocess.py
-│   │   ├── priority.py
-│   │   ├── sentiment.py
-│   │   ├── train.py
-│   │   ├── __init__.py
-│   │   └── __pycache__
-│   │       ├── preprocess.cpython-313.pyc
-│   │       └── __init__.cpython-313.pyc
+│   │   ├── priority
+│   │   │   └── __init__.py
+│   │   ├── rag
+│   │   │   └── __init__.py
+│   │   ├── sentiment
+│   │   │   └── __init__.py
 │   ├── api
 │   │   ├── dependencies.py
 │   │   ├── routes
+│   │   │   ├── intent.py
 │   │   │   ├── tickets.py
 │   │   │   ├── __init__.py
-│   │   │   └── __pycache__
-│   │   │       ├── tickets.cpython-313.pyc
-│   │   │       └── __init__.cpython-313.pyc
-│   │   └── __pycache__
-│   │       └── dependencies.cpython-313.pyc
 │   ├── core
 │   │   ├── config.py
 │   │   ├── __init__.py
-│   │   └── __pycache__
-│   │       ├── config.cpython-313.pyc
-│   │       └── __init__.cpython-313.pyc
 │   ├── database
 │   │   ├── base.py
 │   │   ├── migrations
 │   │   │   ├── env.py
 │   │   │   ├── README
-│   │   │   ├── script.py.mako
-│   │   │   ├── versions
-│   │   │   │   ├── e58beb6f05bb_create_tickets_table.py
-│   │   │   │   └── __pycache__
-│   │   │   │       └── e58beb6f05bb_create_tickets_table.cpython-313.pyc
-│   │   │   └── __pycache__
-│   │   │       └── env.cpython-313.pyc
 │   │   ├── models
 │   │   │   ├── ticket.py
 │   │   │   ├── __init__.py
-│   │   │   └── __pycache__
-│   │   │       ├── ticket.cpython-313.pyc
-│   │   │       └── __init__.cpython-313.pyc
 │   │   ├── session.py
 │   │   ├── __init__.py
-│   │   └── __pycache__
-│   │       ├── base.cpython-313.pyc
-│   │       ├── session.cpython-313.pyc
-│   │       └── __init__.cpython-313.pyc
 │   ├── main.py
 │   ├── schemas
+│   │   ├── intent.py
 │   │   ├── ticket.py
 │   │   ├── __init__.py
-│   │   └── __pycache__
-│   │       ├── ticket.cpython-313.pyc
-│   │       └── __init__.cpython-313.pyc
 │   ├── services
 │   │   ├── ticket_service.py
 │   │   ├── __init__.py
-│   │   └── __pycache__
-│   │       ├── ticket_service.cpython-313.pyc
-│   │       └── __init__.cpython-313.pyc
 │   ├── __init__.py
-│   └── __pycache__
-│       ├── main.cpython-313.pyc
-│       └── __init__.cpython-313.pyc
 ├── datasets
 │   ├── processed
 │   │   └── customer_support_clean.csv
 │   └── raw
+│       ├── banking77_test.csv
+│       ├── banking77_train.csv
 │       ├── twitter_full.csv
 │       └── twitter_sample.csv
 ├── main.py
 ├── models
+│   ├── intent_classifier_logistic.joblib
+│   ├── intent_classifier_svc.joblib
+│   ├── tfidf_vectorizer_logistic.joblib
+│   └── tfidf_vectorizer_svc.joblib
 ├── notebooks
-│   └── 01_dataset_exploration.ipynb
+│   ├── 01_dataset_exploration.ipynb
+│   ├── 02_banking77_exploration.ipynb
+│   └── dummy.ipynb
 ├── PROJECT_STATUS.md
 ├── pyproject.toml
 ├── README.md
 ├── scripts
+│   └── download_banking77.py
 ├── tests
 └── uv.lock
 
@@ -120,7 +106,6 @@ Purpose:
 - Configured Alembic migrations
 - Created initial migration
 - Applied migration successfully
-
 
 ## ✅ Milestone 2: Ticket CRUD API (Completed)
 
@@ -241,9 +226,8 @@ Purpose:
 - Prepared the project for Milestone 4
 
 
-# 🚀 Upcoming Milestones
 
-## Milestone 4: Intent Detection
+## ✅ Milestone 4: Intent Detection (Completed)
 
 Train the first AI model to identify the customer's intent from a support message.
 
@@ -265,7 +249,7 @@ Train the first AI model to identify the customer's intent from a support messag
 
 ### Phase 3: Model Training
 
-- Train Logistic Regression classifier
+- Train Logistic Regression classifier and LinearSVS classifier
 - Compare with Naive Bayes (optional)
 - Tune hyperparameters
 - Evaluate training performance
@@ -294,6 +278,8 @@ Train the first AI model to identify the customer's intent from a support messag
 - Test endpoint in Swagger
 
 ---
+
+# 🚀 Upcoming Milestones
 
 ## Milestone 5: Sentiment Analysis
 

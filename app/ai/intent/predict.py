@@ -1,30 +1,64 @@
 import numpy as np
-
 from app.ai.intent.loader import (
     logistic_intent_model,
     logistic_tfidf_vectorizer,
     svc_intent_model,
     svc_tfidf_vectorizer,
+    intent_pipeline,
 )
 
 from app.ai.intent.utils import preprocess_for_intent
 
+SUPPORTED_MODELS = {"logistic", "svc", "transformer"}
 
-def predict_intent(text: str, model: str = 'svc'):
+def predict_intent(text: str, model: str = "svc") -> dict:
     """
     Predict the user's intent.
 
     Args:
         text: Customer's raw input.
-        model: Model to use ("logistic" or "svc").
+        model: Model to use ("logistic", "svc", or "transformer").
 
     Returns:
         Dictionary containing the model, predicted intent,
         confidence, and top 3 predictions.
     """
 
+    if model not in SUPPORTED_MODELS:
+        raise ValueError(
+            "Invalid model. Choose 'logistic', 'svc', or 'transformer'."
+        )
+
     # ---------------------------------------------------------
-    # Select model and vectorizer
+    # Transformer
+    # ---------------------------------------------------------
+
+    if model == "transformer":
+        results = intent_pipeline(
+            text,
+            top_k=3,
+            truncation=True,
+        )
+
+        predicted = results[0]
+
+        top_predictions = [
+            {
+                "intent": result["label"],
+                "confidence": float(result["score"]),
+            }
+            for result in results
+        ]
+
+        return {
+            "model": model,
+            "intent": predicted["label"],
+            "confidence": float(predicted["score"]),
+            "top_predictions": top_predictions,
+        }
+
+    # ---------------------------------------------------------
+    # Logistic Regression / SVC
     # ---------------------------------------------------------
 
     models = {
@@ -37,11 +71,6 @@ def predict_intent(text: str, model: str = 'svc'):
             svc_tfidf_vectorizer,
         ),
     }
-
-    if model not in models:
-        raise ValueError(
-            "Invalid model. Choose 'logistic' or 'svc'."
-        )
 
     intent_model, tfidf_vectorizer = models[model]
 
@@ -92,8 +121,8 @@ def predict_intent(text: str, model: str = 'svc'):
     # ---------------------------------------------------------
 
     return {
-        "model": model,
-        "intent": predicted_intent,
-        "confidence": confidence,
-        "top_predictions": top_predictions,
+        "model"             : model,
+        "intent"            : predicted_intent,
+        "confidence"        : confidence,
+        "top_predictions"   : top_predictions,
     }

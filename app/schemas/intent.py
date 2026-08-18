@@ -5,6 +5,7 @@ from pydantic import BaseModel
 class IntentModel(str, Enum):
     LOGISTIC = "logistic"
     SVC = "svc"
+    TRANSFORMER = 'transformer'
 
 
 class IntentRequest(BaseModel):
