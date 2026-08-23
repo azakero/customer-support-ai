@@ -4,12 +4,9 @@ from app.api.dependencies import get_db
 from app.schemas.ticket import TicketCreate, TicketResponse, TicketUpdate
 from app.services.ticket_service import create_ticket, get_all_tickets, get_ticket_or_404 
 
-router = APIRouter(
-    prefix="/tickets",
-    tags=["Tickets"],
-)
+router = APIRouter(prefix = '/tickets', tags = ['Tickets'])
 
-@router.post('', response_model = TicketResponse, status_code = 201)
+@router.post('', response_model = TicketResponse, status_code = status.HTTP_201_CREATED)
 def create_new_ticket(ticket: TicketCreate, db: Session = Depends(get_db)):
     return create_ticket(db, ticket)
 
@@ -30,13 +27,10 @@ def delete_ticket(ticket_id: int, db: Session = Depends(get_db)):
 
 @router.put('/{ticket_id}', response_model = TicketResponse)
 def update_ticket(ticket_id: int, ticket_data: TicketUpdate, db: Session = Depends(get_db)):
-    ticket = get_ticket_or_404(
-        db,
-        ticket_id,
-    )
+    ticket = get_ticket_or_404(db, ticket_id)
 
-    ticket.customer_message = ticket_data.customer_message
-
+    ticket.text = ticket_data.text
+    
     db.commit()
     db.refresh(ticket)
 

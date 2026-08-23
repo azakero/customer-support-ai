@@ -1,8 +1,8 @@
 from datetime import datetime
+from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field
-from typing import Annotated
 
-CustomerMessage = Annotated[
+TicketText = Annotated[
     str,
     Field(
         strip_whitespace=True,
@@ -11,15 +11,32 @@ CustomerMessage = Annotated[
     ),
 ]
 
+AIModel = Literal['svc', 'logistic', 'transformer']
+
 class TicketCreate(BaseModel):
-    customer_message: CustomerMessage
+    text: TicketText
+
+    intent_model    : AIModel = 'svc'
+    sentiment_model : AIModel = 'svc'
+    priority_model  : AIModel = 'svc'
+
 
 class TicketResponse(BaseModel):
-    id: int
-    customer_message: str
-    created_at: datetime
+    id                      : int
+    text                    : str
+
+    intent                  : str | None
+    intent_confidence       : float | None
+
+    sentiment               : str | None
+    sentiment_confidence    : float | None
+
+    priority                : str | None
+    priority_confidence     : float | None
+
+    created_at              : datetime
 
     model_config = ConfigDict(from_attributes=True)
 
 class TicketUpdate(BaseModel):
-    customer_message: CustomerMessage
+    text: TicketText

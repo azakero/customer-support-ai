@@ -1,9 +1,6 @@
 from fastapi import APIRouter
 from app.ai.intent.predict import predict_intent
-from app.schemas.intent import (
-    IntentRequest,
-    IntentResponse,
-)
+from app.schemas.intent import (IntentRequest, IntentResponse)
 
 router = APIRouter(prefix="/intent", tags=["Intent"])
 

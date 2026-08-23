@@ -1,9 +1,6 @@
 from fastapi import APIRouter
 from app.ai.sentiment.predict import predict_sentiment
-from app.schemas.sentiment import (
-    SentimentRequest,
-    SentimentResponse,
-)
+from app.schemas.sentiment import (SentimentRequest, SentimentResponse)
 
 router = APIRouter(prefix="/sentiment", tags=["Sentiment"])
 

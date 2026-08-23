@@ -1,10 +1,10 @@
 from datetime import datetime
-from sqlalchemy import DateTime, Integer, Text
-from sqlalchemy.orm import Mapped, mapped_column
 from app.database.base import Base
+from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import DateTime, Float, Integer, String, Text
 
 class Ticket(Base):
-    __tablename__ = "tickets"
+    __tablename__ = 'tickets'
 
     id: Mapped[int] = mapped_column(
         Integer,
@@ -12,9 +12,39 @@ class Ticket(Base):
         index=True,
     )
 
-    customer_message: Mapped[str] = mapped_column(
+    text: Mapped[str] = mapped_column(
         Text,
         nullable=False,
+    )
+
+    intent: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+    )
+
+    intent_confidence: Mapped[float | None] = mapped_column(
+        Float,
+        nullable=True,
+    )
+
+    sentiment: Mapped[str | None] = mapped_column(
+        String(20),
+        nullable=True,
+    )
+
+    sentiment_confidence: Mapped[float | None] = mapped_column(
+        Float,
+        nullable=True,
+    )
+
+    priority: Mapped[str | None] = mapped_column(
+        String(20),
+        nullable=True,
+    )
+
+    priority_confidence: Mapped[float | None] = mapped_column(
+        Float,
+        nullable=True,
     )
 
     created_at: Mapped[datetime] = mapped_column(

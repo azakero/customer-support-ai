@@ -1,11 +1,31 @@
-from sqlalchemy.orm import Session
-from app.database.models.ticket import Ticket
-from app.schemas.ticket import TicketCreate
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
+from app.schemas.ticket import TicketCreate
+from app.database.models.ticket import Ticket
+from app.ai.intent.predict import predict_intent
+from app.ai.priority.predict import predict_priority
+from app.ai.sentiment.predict import predict_sentiment
 
 def create_ticket(db: Session, ticket_data: TicketCreate) -> Ticket:
-    ticket = Ticket(customer_message=ticket_data.customer_message)
+    intent_result       = predict_intent(ticket_data.text, model=ticket_data.intent_model)
+    sentiment_result    = predict_sentiment(ticket_data.text,model=ticket_data.sentiment_model)
+    priority_result     = predict_priority(ticket_data.text, model=ticket_data.priority_model)
+
+    ticket = Ticket(text = ticket_data.text)
+
+    ticket = Ticket(
+        text                    = ticket_data.text,
+
+        intent                  = intent_result['intent'],
+        intent_confidence       = intent_result['confidence'],
+
+        sentiment               = sentiment_result['sentiment'],
+        sentiment_confidence    = sentiment_result['confidence'],
+
+        priority                = priority_result['priority'],
+        priority_confidence     = priority_result['confidence'],
+    )
 
     db.add(ticket)
     db.commit()
@@ -31,6 +51,9 @@ def get_ticket_or_404(db: Session, ticket_id: int) -> Ticket:
     ticket = get_ticket(db, ticket_id)
 
     if ticket is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Ticket not found.')
+        raise HTTPException(
+            status_code = status.HTTP_404_NOT_FOUND, 
+            detail = 'Ticket not found'
+        )
 
     return ticket
