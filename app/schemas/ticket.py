@@ -40,3 +40,28 @@ class TicketResponse(BaseModel):
 
 class TicketUpdate(BaseModel):
     text: TicketText
+
+class TicketSearchRequest(BaseModel):
+    query: str = Field(
+        strip_whitespace=True,
+        min_length=3,
+        max_length=2000,
+    )
+
+    top_k: int = Field(
+        default=5,
+        ge=1,
+        le=20,
+    )
+
+class TicketSearchResult(BaseModel):
+    ticket_id: int
+    score: float
+    text: str
+    intent: str | None
+    sentiment: str | None
+    priority: str | None
+
+class TicketSearchResponse(BaseModel):
+    query: str
+    results: list[TicketSearchResult]
