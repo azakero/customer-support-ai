@@ -2,6 +2,8 @@ from datetime import datetime
 from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from app.schemas.rag import RAGSource
+
 TicketText = Annotated[
     str,
     StringConstraints(
@@ -21,6 +23,7 @@ SearchQuery = Annotated[
 ]
 
 AIModel = Literal['svc', 'logistic', 'transformer']
+PriorityModel = Literal['svc', 'logistic']
 
 class TicketCreate(BaseModel):
     text: TicketText
@@ -70,3 +73,41 @@ class TicketSearchResult(BaseModel):
 class TicketSearchResponse(BaseModel):
     query: str
     results: list[TicketSearchResult]
+
+
+class TopPrediction(BaseModel):
+    label: str
+    confidence: float
+
+
+class TicketPrediction(BaseModel):
+    label: str
+    confidence: float
+    top_predictions: list[TopPrediction]
+
+
+class TicketAnalysisRequest(BaseModel):
+    text: TicketText
+
+    top_k: int = Field(
+        default=5,
+        ge=1,
+        le=20,
+    )
+
+    intent_model    : AIModel = 'svc'
+    sentiment_model : AIModel = 'svc'
+    priority_model  : PriorityModel = 'svc'
+
+
+class TicketAnalysisResponse(BaseModel):
+    text        : str
+
+    intent      : TicketPrediction
+    sentiment   : TicketPrediction
+    priority    : TicketPrediction
+
+    similar_tickets : list[TicketSearchResult]
+
+    answer      : str
+    sources     : list[RAGSource]

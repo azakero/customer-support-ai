@@ -135,8 +135,8 @@ def test_rag_build_context_formats_tickets(monkeypatch):
 def test_rag_answer_query_returns_fallback_without_sources(monkeypatch):
     monkeypatch.setattr(
         rag_service,
-        "build_context",
-        lambda query, top_k: ("", []),
+        "search_similar_tickets",
+        lambda query, top_k: {"matches": []},
     )
 
     result = rag_service.answer_query("unknown question")
@@ -151,8 +151,12 @@ def test_rag_answer_query_uses_retrieved_context(monkeypatch):
     sources = [{"ticket_id": 5, "score": 0.9}]
     monkeypatch.setattr(
         rag_service,
-        "build_context",
-        lambda query, top_k: ("Ticket 5: Block your card", sources),
+        "search_similar_tickets",
+        lambda query, top_k: {
+            "matches": [
+                {"score": 0.9, "metadata": {"ticket_id": 5, "text": "Block your card"}},
+            ]
+        },
     )
     monkeypatch.setattr(
         rag_service,

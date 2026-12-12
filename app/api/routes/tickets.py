@@ -3,8 +3,9 @@ from app.api.dependencies import get_db
 from fastapi import APIRouter, Depends, status
 from app.services.rag_service import answer_query
 from app.schemas.rag import RAGRequest, RAGResponse
+from app.services.analysis_service import analyze_ticket
 from app.services.vector_search import delete_ticket
-from app.schemas.ticket import TicketCreate, TicketResponse, TicketUpdate, TicketSearchRequest, TicketSearchResponse
+from app.schemas.ticket import TicketAnalysisRequest, TicketAnalysisResponse, TicketCreate, TicketResponse, TicketUpdate, TicketSearchRequest, TicketSearchResponse
 from app.services.ticket_service import create_ticket, get_all_tickets, get_ticket_or_404, search_similar_tickets, update_ticket
 
 router = APIRouter(prefix = '/tickets', tags = ['Tickets'])
@@ -61,6 +62,16 @@ def search_tickets_endpoint(search_data: TicketSearchRequest):
         'query'     : search_data.query,
         'results'   : formatted_results,
     }
+
+@router.post('/analyze', response_model = TicketAnalysisResponse)
+def analyze_ticket_endpoint(request: TicketAnalysisRequest):
+    return analyze_ticket(
+        text = request.text,
+        top_k = request.top_k,
+        intent_model = request.intent_model,
+        sentiment_model = request.sentiment_model,
+        priority_model = request.priority_model,
+    )
 
 @router.post('/ask', response_model = RAGResponse)
 def ask_question(request: RAGRequest):

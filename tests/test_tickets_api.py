@@ -263,3 +263,140 @@ def test_ask_tickets_validates_top_k(client):
     )
 
     assert response.status_code == 422
+
+
+def test_analyze_ticket_returns_unified_response(
+    client,
+    make_prediction,
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        "app.services.analysis_service.predict_intent",
+        lambda text, model="svc": make_prediction("intent", "lost_or_stolen_card", model=model),
+    )
+    monkeypatch.setattr(
+        "app.services.analysis_service.predict_sentiment",
+        lambda text, model="svc": make_prediction("sentiment", "negative", model=model),
+    )
+    monkeypatch.setattr(
+        "app.services.analysis_service.predict_priority",
+        lambda text, model="svc": make_prediction("priority", "high", model=model),
+    )
+
+    retrieval_calls = []
+
+    def fake_search(query, top_k):
+        retrieval_calls.append({"query": query, "top_k": top_k})
+        return {
+            "matches": [
+                {
+                    "score": 0.88,
+                    "metadata": {
+                        "ticket_id": 3,
+                        "text": "Someone stole my card",
+                        "intent": "lost_or_stolen_card",
+                        "sentiment": "negative",
+                        "priority": "high",
+                    },
+                }
+            ]
+        }
+
+    monkeypatch.setattr(
+        "app.services.analysis_service.search_similar_tickets",
+        fake_search,
+    )
+    monkeypatch.setattr(
+        "app.services.analysis_service.answer_from_matches",
+        lambda query, matches: {
+            "answer": "Block your card and contact support.",
+            "sources": [{"ticket_id": 3, "score": 0.88}],
+        },
+    )
+
+    response = client.post(
+        "/tickets/analyze",
+        json={"text": "My card was stolen", "top_k": 3},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+
+    assert body["text"] == "My card was stolen"
+    assert body["intent"] == {
+        "label": "lost_or_stolen_card",
+        "confidence": 0.9,
+        "top_predictions": [
+            {"label": "lost_or_stolen_card", "confidence": 0.9}
+        ],
+    }
+    assert body["sentiment"]["label"] == "negative"
+    assert body["priority"]["label"] == "high"
+    assert body["similar_tickets"] == [
+        {
+            "ticket_id": 3,
+            "score": 0.88,
+            "text": "Someone stole my card",
+            "intent": "lost_or_stolen_card",
+            "sentiment": "negative",
+            "priority": "high",
+        }
+    ]
+    assert body["answer"] == "Block your card and contact support."
+    assert body["sources"] == [{"ticket_id": 3, "score": 0.88}]
+
+    # Retrieval happens once and is reused for both similar tickets and RAG.
+    assert retrieval_calls == [{"query": "My card was stolen", "top_k": 3}]
+
+
+def test_analyze_ticket_falls_back_without_matches(
+    client,
+    make_prediction,
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        "app.services.analysis_service.predict_intent",
+        lambda text, model="svc": make_prediction("intent", "lost_or_stolen_card", model=model),
+    )
+    monkeypatch.setattr(
+        "app.services.analysis_service.predict_sentiment",
+        lambda text, model="svc": make_prediction("sentiment", "negative", model=model),
+    )
+    monkeypatch.setattr(
+        "app.services.analysis_service.predict_priority",
+        lambda text, model="svc": make_prediction("priority", "high", model=model),
+    )
+    monkeypatch.setattr(
+        "app.services.analysis_service.search_similar_tickets",
+        lambda query, top_k: {"matches": []},
+    )
+
+    response = client.post(
+        "/tickets/analyze",
+        json={"text": "What is your refund policy?"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["similar_tickets"] == []
+    assert body["sources"] == []
+    assert body["answer"] == (
+        "I do not have enough information to answer that question."
+    )
+
+
+def test_analyze_ticket_validates_input(client):
+    short_text = client.post("/tickets/analyze", json={"text": "hi"})
+    assert short_text.status_code == 422
+
+    bad_priority_model = client.post(
+        "/tickets/analyze",
+        json={"text": "My card was stolen", "priority_model": "transformer"},
+    )
+    assert bad_priority_model.status_code == 422
+
+    bad_top_k = client.post(
+        "/tickets/analyze",
+        json={"text": "My card was stolen", "top_k": 0},
+    )
+    assert bad_top_k.status_code == 422

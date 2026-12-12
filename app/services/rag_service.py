@@ -1,13 +1,11 @@
 from ollama import chat
 from app.services.ticket_service import search_similar_tickets
 
-def build_context(query: str, top_k: int = 5) -> tuple[str, list[dict]]:
-    results = search_similar_tickets(query = query, top_k = top_k)
-
+def build_context_from_matches(matches: list[dict]) -> tuple[str, list[dict]]:
     context_parts = []
     sources = []
 
-    for match in results['matches']:
+    for match in matches:
         metadata = match['metadata']
 
         context_parts.append(
@@ -22,6 +20,12 @@ def build_context(query: str, top_k: int = 5) -> tuple[str, list[dict]]:
     context = '\n'.join(context_parts)
 
     return context, sources
+
+
+def build_context(query: str, top_k: int = 5) -> tuple[str, list[dict]]:
+    results = search_similar_tickets(query = query, top_k = top_k)
+
+    return build_context_from_matches(results['matches'])
 
 
 def generate_answer(query: str, context: str) -> str:
@@ -59,8 +63,8 @@ def generate_answer(query: str, context: str) -> str:
 
     return response.message.content
 
-def answer_query(query: str, top_k: int = 5) -> dict:
-    context, sources = build_context(query = query, top_k = top_k)
+def answer_from_matches(query: str, matches: list[dict]) -> dict:
+    context, sources = build_context_from_matches(matches)
 
     if not sources:
         return {
@@ -74,3 +78,9 @@ def answer_query(query: str, top_k: int = 5) -> dict:
         'answer'    : answer,
         'sources'   : sources,
     }
+
+
+def answer_query(query: str, top_k: int = 5) -> dict:
+    results = search_similar_tickets(query = query, top_k = top_k)
+
+    return answer_from_matches(query = query, matches = results['matches'])

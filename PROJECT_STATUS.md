@@ -1,9 +1,11 @@
 # Intelligent Customer Support API
 
-> **Status (2026-12-13): Milestones 1–8 implemented; testing and evaluation complete.**
-> The RAG endpoint (`POST /tickets/ask`) has been verified end-to-end against
-> PostgreSQL, Pinecone, and a local Ollama instance (`qwen2.5:3b`).
-> The project now has 41 automated tests (88% statement coverage) and a reproducible
+> **Status (2026-12-13): Milestones 1–8 complete; testing and evaluation complete.**
+> Both RAG endpoints (`POST /tickets/ask` and `POST /tickets/analyze`) have been
+> verified end-to-end against PostgreSQL, Pinecone, and a local Ollama instance (`qwen2.5:3b`).
+> `POST /tickets/analyze` performs intent, sentiment, and priority prediction plus
+> retrieval and generation in a single request.
+> The project now has 44 automated tests (89% statement coverage) and a reproducible
 > evaluation harness (`scripts/evaluate_models.py`) whose metrics live in `reports/`.
 > Remaining: authentication, Docker/deployment (Milestone 9), and the React frontend (Milestone 10).
 > The roadmap below is kept as the original plan; "Upcoming" sections are historical.
@@ -368,6 +370,11 @@ Retrieve similar customer support tickets.
 ---
 
 ## Milestone 8: RAG (Retrieval-Augmented Generation)
+
+> **Completed.** Retrieval, generation, citations, graceful fallback, and the
+> unified `POST /tickets/analyze` endpoint are implemented and tested. The
+> endpoint is named `/tickets/analyze` (instead of the originally planned
+> `/analyze-ticket`) to stay consistent with the other `/tickets/*` routes.
 
 Generate AI-powered customer support responses.
 
