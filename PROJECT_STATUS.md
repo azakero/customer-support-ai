@@ -1,9 +1,11 @@
 # Intelligent Customer Support API
 
-> **Status (2026-12-12): Milestones 1–8 implemented.**
+> **Status (2026-12-13): Milestones 1–8 implemented; testing and evaluation complete.**
 > The RAG endpoint (`POST /tickets/ask`) has been verified end-to-end against
 > PostgreSQL, Pinecone, and a local Ollama instance (`qwen2.5:3b`).
-> Remaining: Milestone 9 (auth, tests, deployment) and Milestone 10 (React frontend).
+> The project now has 41 automated tests (88% statement coverage) and a reproducible
+> evaluation harness (`scripts/evaluate_models.py`) whose metrics live in `reports/`.
+> Remaining: authentication, Docker/deployment (Milestone 9), and the React frontend (Milestone 10).
 > The roadmap below is kept as the original plan; "Upcoming" sections are historical.
 
 ## Current Architecture

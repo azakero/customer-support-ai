@@ -1,12 +1,21 @@
 from datetime import datetime
 from typing import Annotated, Literal
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 TicketText = Annotated[
     str,
-    Field(
+    StringConstraints(
         strip_whitespace=True,
         min_length=5,
+        max_length=2000,
+    ),
+]
+
+SearchQuery = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        min_length=3,
         max_length=2000,
     ),
 ]
@@ -42,11 +51,7 @@ class TicketUpdate(BaseModel):
     text: TicketText
 
 class TicketSearchRequest(BaseModel):
-    query: str = Field(
-        strip_whitespace=True,
-        min_length=3,
-        max_length=2000,
-    )
+    query: SearchQuery
 
     top_k: int = Field(
         default=5,

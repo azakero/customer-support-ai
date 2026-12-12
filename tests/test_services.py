@@ -1,0 +1,189 @@
+"""Unit tests for the vector-search and RAG services.
+
+These are mocked at the service boundary: no Pinecone calls, no Ollama calls.
+"""
+
+from types import SimpleNamespace
+
+from app.core.config import settings
+from app.services import rag_service, ticket_service, vector_search
+
+
+class FakeIndex:
+    def __init__(self):
+        self.calls = {}
+
+    def upsert(self, **kwargs):
+        self.calls["upsert"] = kwargs
+
+    def delete(self, **kwargs):
+        self.calls["delete"] = kwargs
+
+    def query(self, **kwargs):
+        self.calls["query"] = kwargs
+        return {"matches": []}
+
+
+def test_upsert_ticket_builds_metadata_and_omits_none(monkeypatch):
+    fake = FakeIndex()
+    monkeypatch.setattr(vector_search, "get_index", lambda: fake)
+
+    vector_search.upsert_ticket(
+        ticket_id=1,
+        embedding=[0.1, 0.2],
+        text="My card was stolen",
+        intent="lost_or_stolen_card",
+        sentiment=None,
+        priority=None,
+    )
+
+    vector = fake.calls["upsert"]["vectors"][0]
+    assert vector["id"] == "ticket-1"
+    assert vector["values"] == [0.1, 0.2]
+    assert vector["metadata"] == {
+        "ticket_id": 1,
+        "text": "My card was stolen",
+        "intent": "lost_or_stolen_card",
+    }
+
+
+def test_upsert_ticket_includes_optional_metadata(monkeypatch):
+    fake = FakeIndex()
+    monkeypatch.setattr(vector_search, "get_index", lambda: fake)
+
+    vector_search.upsert_ticket(
+        ticket_id=2,
+        embedding=[0.3],
+        text="Refund pending",
+        intent="request_refund",
+        sentiment="negative",
+        priority="medium",
+    )
+
+    assert fake.calls["upsert"]["vectors"][0]["metadata"] == {
+        "ticket_id": 2,
+        "text": "Refund pending",
+        "intent": "request_refund",
+        "sentiment": "negative",
+        "priority": "medium",
+    }
+
+
+def test_delete_ticket_uses_stable_id(monkeypatch):
+    fake = FakeIndex()
+    monkeypatch.setattr(vector_search, "get_index", lambda: fake)
+
+    vector_search.delete_ticket(7)
+
+    assert fake.calls["delete"] == {"ids": ["ticket-7"]}
+
+
+def test_search_tickets_passes_query_options(monkeypatch):
+    fake = FakeIndex()
+    monkeypatch.setattr(vector_search, "get_index", lambda: fake)
+
+    result = vector_search.search_tickets(embedding=[0.5], top_k=3)
+
+    assert result == {"matches": []}
+    assert fake.calls["query"] == {
+        "vector": [0.5],
+        "top_k": 3,
+        "include_metadata": True,
+    }
+
+
+def test_search_similar_tickets_filters_by_threshold(monkeypatch):
+    monkeypatch.setattr(ticket_service, "generate_embedding", lambda query: [0.1])
+    monkeypatch.setattr(
+        ticket_service,
+        "search_tickets",
+        lambda embedding, top_k: {
+            "matches": [
+                {"score": 0.9, "metadata": {"ticket_id": 1}},
+                {"score": 0.59, "metadata": {"ticket_id": 2}},
+                {"score": settings.pinecone_similarity_threshold, "metadata": {"ticket_id": 3}},
+            ]
+        },
+    )
+
+    result = ticket_service.search_similar_tickets("stolen card", top_k=3)
+
+    assert [match["metadata"]["ticket_id"] for match in result["matches"]] == [1, 3]
+
+
+def test_rag_build_context_formats_tickets(monkeypatch):
+    monkeypatch.setattr(
+        rag_service,
+        "search_similar_tickets",
+        lambda query, top_k: {
+            "matches": [
+                {"score": 0.9, "metadata": {"ticket_id": 1, "text": "Card stolen"}},
+                {"score": 0.8, "metadata": {"ticket_id": 2, "text": "Refund pending"}},
+            ]
+        },
+    )
+
+    context, sources = rag_service.build_context("stolen card", top_k=2)
+
+    assert context == "Ticket 1: Card stolen\nTicket 2: Refund pending"
+    assert sources == [
+        {"ticket_id": 1, "score": 0.9},
+        {"ticket_id": 2, "score": 0.8},
+    ]
+
+
+def test_rag_answer_query_returns_fallback_without_sources(monkeypatch):
+    monkeypatch.setattr(
+        rag_service,
+        "build_context",
+        lambda query, top_k: ("", []),
+    )
+
+    result = rag_service.answer_query("unknown question")
+
+    assert result == {
+        "answer": "I do not have enough information to answer that question.",
+        "sources": [],
+    }
+
+
+def test_rag_answer_query_uses_retrieved_context(monkeypatch):
+    sources = [{"ticket_id": 5, "score": 0.9}]
+    monkeypatch.setattr(
+        rag_service,
+        "build_context",
+        lambda query, top_k: ("Ticket 5: Block your card", sources),
+    )
+    monkeypatch.setattr(
+        rag_service,
+        "generate_answer",
+        lambda query, context: "Block your card and contact support.",
+    )
+
+    result = rag_service.answer_query("what should I do?", top_k=3)
+
+    assert result == {
+        "answer": "Block your card and contact support.",
+        "sources": sources,
+    }
+
+
+def test_rag_generate_answer_calls_ollama(monkeypatch):
+    captured = {}
+
+    def fake_chat(**kwargs):
+        captured.update(kwargs)
+        return SimpleNamespace(
+            message=SimpleNamespace(content="Contact support to block your card.")
+        )
+
+    monkeypatch.setattr(rag_service, "chat", fake_chat)
+
+    answer = rag_service.generate_answer(
+        query="what should I do?",
+        context="Ticket 5: Block your card",
+    )
+
+    assert answer == "Contact support to block your card."
+    assert captured["model"] == "qwen2.5:3b"
+    assert "Customer question:" in captured["messages"][0]["content"]

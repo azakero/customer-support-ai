@@ -1,4 +1,4 @@
-from app.services.pinecone import index
+from app.services.pinecone import get_index
 
 def upsert_ticket(
     ticket_id: int,
@@ -22,7 +22,7 @@ def upsert_ticket(
     if priority is not None:
         metadata['priority'] = priority
 
-    index.upsert(
+    get_index().upsert(
         vectors=[
             {
                 'id'        : f'ticket-{ticket_id}',
@@ -33,10 +33,10 @@ def upsert_ticket(
     )
 
 def delete_ticket(ticket_id: int):
-    index.delete(ids=[f'ticket-{ticket_id}'])
+    get_index().delete(ids=[f'ticket-{ticket_id}'])
 
 def search_tickets(embedding: list[float], top_k: int):
-    return index.query(
+    return get_index().query(
         vector=embedding,
         top_k=top_k,
         include_metadata=True,

@@ -3,11 +3,9 @@ from app.api.dependencies import get_db
 from fastapi import APIRouter, Depends, status
 from app.services.rag_service import answer_query
 from app.schemas.rag import RAGRequest, RAGResponse
-from app.services.vector_search import upsert_ticket
 from app.services.vector_search import delete_ticket
-from app.ai.embeddings.model import generate_embedding
 from app.schemas.ticket import TicketCreate, TicketResponse, TicketUpdate, TicketSearchRequest, TicketSearchResponse
-from app.services.ticket_service import create_ticket, get_all_tickets, get_ticket_or_404, search_similar_tickets
+from app.services.ticket_service import create_ticket, get_all_tickets, get_ticket_or_404, search_similar_tickets, update_ticket
 
 router = APIRouter(prefix = '/tickets', tags = ['Tickets'])
 
@@ -33,26 +31,10 @@ def delete_ticket_endpoint(ticket_id: int, db: Session = Depends(get_db)):
     delete_ticket(ticket_id)
 
 @router.put('/{ticket_id}', response_model = TicketResponse)
-def update_ticket(ticket_id: int, ticket_data: TicketUpdate, db: Session = Depends(get_db)):
+def update_ticket_endpoint(ticket_id: int, ticket_data: TicketUpdate, db: Session = Depends(get_db)):
     ticket = get_ticket_or_404(db, ticket_id)
 
-    ticket.text = ticket_data.text
-
-    db.commit()
-    db.refresh(ticket)
-
-    embedding = generate_embedding(ticket.text)
-
-    upsert_ticket(
-        ticket_id=ticket.id,
-        embedding=embedding,
-        text=ticket.text,
-        intent=ticket.intent,
-        sentiment=ticket.sentiment,
-        priority=ticket.priority,
-    )
-
-    return ticket
+    return update_ticket(db, ticket, ticket_data)
 
 @router.post('/search', response_model = TicketSearchResponse)
 def search_tickets_endpoint(search_data: TicketSearchRequest):

@@ -1,5 +1,5 @@
 from app.ai.embeddings.model import generate_embedding
-from app.services.pinecone import index
+from app.services.pinecone import get_index
 
 
 queries = [
@@ -12,7 +12,7 @@ queries = [
 for query in queries:
     query_embedding = generate_embedding(query)
 
-    results = index.query(
+    results = get_index().query(
         vector=query_embedding,
         top_k=3,
         include_metadata=True,
