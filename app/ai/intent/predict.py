@@ -4,7 +4,7 @@ from app.ai.intent.loader import (
     logistic_tfidf_vectorizer,
     svc_intent_model,
     svc_tfidf_vectorizer,
-    intent_pipeline,
+    get_intent_pipeline,
 )
 
 from app.ai.intent.utils import preprocess_for_intent
@@ -34,7 +34,7 @@ def predict_intent(text: str, model: str = "svc") -> dict:
     # ---------------------------------------------------------
 
     if model == "transformer":
-        results = intent_pipeline(
+        results = get_intent_pipeline()(
             text,
             top_k=3,
             truncation=True,

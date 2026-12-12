@@ -8,7 +8,6 @@ from app.ai.intent.predict import predict_intent
 from app.ai.priority.predict import predict_priority
 from app.ai.embeddings.model import generate_embedding
 from app.ai.sentiment.predict import predict_sentiment
-from app.ai.embeddings.model import generate_embedding
 from app.services.vector_search import upsert_ticket, search_tickets
 
 def create_ticket(db: Session, ticket_data: TicketCreate) -> Ticket:

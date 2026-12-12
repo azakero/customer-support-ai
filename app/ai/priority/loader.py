@@ -1,10 +1,9 @@
-from transformers import pipeline
 from pathlib import Path
+
 import joblib
 
 BASE_DIR = Path(__file__).resolve().parents[3]
 MODEL_DIR = BASE_DIR / "models" / "priority"
-MODEL_NAME = "typeform/distilbert-base-uncased-mnli"
 
 # ---------------------------------------------------------
 # Logistic Regression

@@ -4,7 +4,7 @@ from app.ai.sentiment.loader import (
     logistic_tfidf_vectorizer,
     svc_sentiment_model,
     svc_tfidf_vectorizer,
-    sentiment_pipeline,
+    get_sentiment_pipeline,
 )
 
 from app.ai.sentiment.utils import preprocess_for_sentiment
@@ -44,7 +44,7 @@ def predict_sentiment(text: str, model: str = "svc") -> dict:
     # ---------------------------------------------------------
 
     if model == "transformer":
-        results = sentiment_pipeline(
+        results = get_sentiment_pipeline()(
             text,
             top_k=3,
             truncation=True,

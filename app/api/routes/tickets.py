@@ -1,6 +1,8 @@
 from sqlalchemy.orm import Session
 from app.api.dependencies import get_db
 from fastapi import APIRouter, Depends, status
+from app.services.rag_service import answer_query
+from app.schemas.rag import RAGRequest, RAGResponse
 from app.services.vector_search import upsert_ticket
 from app.services.vector_search import delete_ticket
 from app.ai.embeddings.model import generate_embedding
@@ -76,4 +78,14 @@ def search_tickets_endpoint(search_data: TicketSearchRequest):
     return {
         'query'     : search_data.query,
         'results'   : formatted_results,
+    }
+
+@router.post('/ask', response_model = RAGResponse)
+def ask_question(request: RAGRequest):
+    result = answer_query(query = request.query, top_k = request.top_k)
+
+    return {
+        'query'     : request.query,
+        'answer'    : result['answer'],
+        'sources'   : result['sources'],
     }

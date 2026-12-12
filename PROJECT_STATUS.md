@@ -1,5 +1,11 @@
 # Intelligent Customer Support API
 
+> **Status (2026-12-12): Milestones 1–8 implemented.**
+> The RAG endpoint (`POST /tickets/ask`) has been verified end-to-end against
+> PostgreSQL, Pinecone, and a local Ollama instance (`qwen2.5:3b`).
+> Remaining: Milestone 9 (auth, tests, deployment) and Milestone 10 (React frontend).
+> The roadmap below is kept as the original plan; "Upcoming" sections are historical.
+
 ## Current Architecture
 
 customer-suppoprt-ai/

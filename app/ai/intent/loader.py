@@ -1,5 +1,6 @@
-from transformers import pipeline
+from functools import lru_cache
 from pathlib import Path
+
 import joblib
 
 BASE_DIR = Path(__file__).resolve().parents[3]
@@ -36,7 +37,16 @@ svc_tfidf_vectorizer = joblib.load(
 # Pretrained Transformer
 # ---------------------------------------------------------
 
-intent_pipeline = pipeline(
-    "text-classification",
-    model=MODEL_NAME,
-)
+@lru_cache(maxsize=1)
+def get_intent_pipeline():
+    """Load the transformer lazily on first use.
+
+    Loading this pipeline at import time adds ~1 minute to API startup,
+    which is wasteful for requests that use the TF-IDF models.
+    """
+    from transformers import pipeline
+
+    return pipeline(
+        "text-classification",
+        model=MODEL_NAME,
+    )

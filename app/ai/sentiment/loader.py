@@ -1,5 +1,6 @@
-from transformers import pipeline
+from functools import lru_cache
 from pathlib import Path
+
 import joblib
 
 BASE_DIR = Path(__file__).resolve().parents[3]
@@ -36,7 +37,12 @@ svc_tfidf_vectorizer = joblib.load(
 # Pretrained Transformer
 # ---------------------------------------------------------
 
-sentiment_pipeline = pipeline(
-    "sentiment-analysis",
-    model=MODEL_NAME,
-)
+@lru_cache(maxsize=1)
+def get_sentiment_pipeline():
+    """Load the transformer lazily on first use."""
+    from transformers import pipeline
+
+    return pipeline(
+        "sentiment-analysis",
+        model=MODEL_NAME,
+    )
