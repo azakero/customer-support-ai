@@ -29,6 +29,9 @@ htmlcov/
 # Jupyter
 .ipynb_checkpoints/
 
+# Local NLTK cache (Docker uses the committed archives in docker/nltk_data)
+/nltk_data
+
 # macOS
 .DS_Store
 

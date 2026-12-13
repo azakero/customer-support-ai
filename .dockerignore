@@ -1,0 +1,33 @@
+.git
+.github
+.venv
+**/__pycache__
+**/*.py[cod]
+**/*.pyo
+**/*.pyd
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+.coverage
+htmlcov
+**/.ipynb_checkpoints
+
+# Local/dev files
+.env
+.env.*
+!.env.example
+*.log
+
+# Not needed at runtime
+notebooks
+tests
+reports
+datasets
+main.py
+/nltk_data
+
+# OS/editor
+.vscode
+.idea
+**/.DS_Store
+**/Thumbs.db

@@ -1,4 +1,6 @@
 from ollama import chat
+
+from app.core.config import settings
 from app.services.ticket_service import search_similar_tickets
 
 def build_context_from_matches(matches: list[dict]) -> tuple[str, list[dict]]:
@@ -28,8 +30,8 @@ def build_context(query: str, top_k: int = 5) -> tuple[str, list[dict]]:
     return build_context_from_matches(results['matches'])
 
 
-def generate_answer(query: str, context: str) -> str:
-    prompt = f"""
+def _build_prompt(query: str, context: str) -> str:
+    return f"""
         You are a customer support assistant.
 
         Answer the customer's question using the provided context.
@@ -51,17 +53,54 @@ def generate_answer(query: str, context: str) -> str:
         {query}
         """
 
+
+def _generate_with_ollama(prompt: str) -> str:
     response = chat(
-        model = 'qwen2.5:3b',
-        messages = [
+        model=settings.ollama_model,
+        messages=[
             {
-                'role'      : 'user',
-                'content'   : prompt,
+                'role': 'user',
+                'content': prompt,
             }
         ],
     )
 
     return response.message.content
+
+
+def _generate_with_groq(prompt: str) -> str:
+    if not settings.groq_api_key:
+        raise ValueError("GROQ_API_KEY is required when LLM_PROVIDER=groq")
+
+    from groq import Groq
+
+    client = Groq(api_key=settings.groq_api_key)
+    response = client.chat.completions.create(
+        model=settings.groq_model,
+        messages=[
+            {
+                "role": "user",
+                "content": prompt,
+            }
+        ],
+    )
+
+    return response.choices[0].message.content
+
+
+def generate_answer(query: str, context: str) -> str:
+    prompt = _build_prompt(query=query, context=context)
+    provider = settings.llm_provider.lower().strip()
+
+    if provider == "ollama":
+        return _generate_with_ollama(prompt)
+
+    if provider == "groq":
+        return _generate_with_groq(prompt)
+
+    raise ValueError(
+        f"Unsupported LLM_PROVIDER '{settings.llm_provider}'. Use 'ollama' or 'groq'."
+    )
 
 def answer_from_matches(query: str, matches: list[dict]) -> dict:
     context, sources = build_context_from_matches(matches)

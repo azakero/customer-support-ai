@@ -182,6 +182,8 @@ def test_rag_generate_answer_calls_ollama(monkeypatch):
         )
 
     monkeypatch.setattr(rag_service, "chat", fake_chat)
+    monkeypatch.setattr(settings, "llm_provider", "ollama")
+    monkeypatch.setattr(settings, "ollama_model", "qwen2.5:3b")
 
     answer = rag_service.generate_answer(
         query="what should I do?",
@@ -191,3 +193,64 @@ def test_rag_generate_answer_calls_ollama(monkeypatch):
     assert answer == "Contact support to block your card."
     assert captured["model"] == "qwen2.5:3b"
     assert "Customer question:" in captured["messages"][0]["content"]
+
+
+def test_rag_generate_answer_calls_groq(monkeypatch):
+    captured = {}
+
+    class FakeCompletions:
+        def create(self, **kwargs):
+            captured.update(kwargs)
+            return SimpleNamespace(
+                choices=[
+                    SimpleNamespace(
+                        message=SimpleNamespace(
+                            content="Block your card and contact support."
+                        )
+                    )
+                ]
+            )
+
+    class FakeGroqClient:
+        def __init__(self, api_key):
+            captured["api_key"] = api_key
+            self.chat = SimpleNamespace(completions=FakeCompletions())
+
+    fake_groq_module = SimpleNamespace(Groq=FakeGroqClient)
+    monkeypatch.setitem(__import__("sys").modules, "groq", fake_groq_module)
+    monkeypatch.setattr(settings, "llm_provider", "groq")
+    monkeypatch.setattr(settings, "groq_api_key", "test-groq-key")
+    monkeypatch.setattr(settings, "groq_model", "llama-3.1-8b-instant")
+
+    answer = rag_service.generate_answer(
+        query="what should I do?",
+        context="Ticket 5: Block your card",
+    )
+
+    assert answer == "Block your card and contact support."
+    assert captured["api_key"] == "test-groq-key"
+    assert captured["model"] == "llama-3.1-8b-instant"
+    assert "Customer question:" in captured["messages"][0]["content"]
+
+
+def test_rag_generate_answer_rejects_unknown_provider(monkeypatch):
+    monkeypatch.setattr(settings, "llm_provider", "nope")
+
+    try:
+        rag_service.generate_answer(query="q", context="c")
+    except ValueError as exc:
+        assert "Unsupported LLM_PROVIDER" in str(exc)
+    else:
+        raise AssertionError("Expected ValueError for unsupported provider")
+
+
+def test_rag_generate_answer_requires_groq_key(monkeypatch):
+    monkeypatch.setattr(settings, "llm_provider", "groq")
+    monkeypatch.setattr(settings, "groq_api_key", None)
+
+    try:
+        rag_service.generate_answer(query="q", context="c")
+    except ValueError as exc:
+        assert "GROQ_API_KEY" in str(exc)
+    else:
+        raise AssertionError("Expected ValueError when GROQ_API_KEY is missing")

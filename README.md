@@ -1,8 +1,8 @@
 # Customer Support AI
 
-An end-to-end AI backend for customer support. It classifies incoming tickets, stores them in PostgreSQL, indexes them in Pinecone for semantic search, and answers customer questions with retrieval-augmented generation (RAG) using a local Ollama model.
+An end-to-end AI backend for customer support. It classifies incoming tickets, stores them in PostgreSQL, indexes them in Pinecone for semantic search, and answers customer questions with retrieval-augmented generation (RAG) using Ollama locally or Groq in deployment.
 
-**Stack:** FastAPI · SQLAlchemy · Alembic · PostgreSQL · scikit-learn · sentence-transformers · Pinecone · Ollama
+**Stack:** FastAPI · SQLAlchemy · Alembic · PostgreSQL · scikit-learn · sentence-transformers · Pinecone · Ollama/Groq
 
 ---
 
@@ -32,7 +32,7 @@ flowchart LR
     EMB --> PC[(Pinecone)]
     API --> RAG[RAG service]
     RAG --> PC
-    RAG --> LLM[Ollama qwen2.5:3b]
+    RAG --> LLM[Ollama local / Groq hosted]
     RAG --> API
 ```
 
@@ -51,7 +51,7 @@ A ticket flows through:
 Reproduce with:
 
 ```bash
-uv run python -m scripts.evaluate_models
+uv run --group notebooks python -m scripts.evaluate_models
 ```
 
 Full output: [`reports/evaluation.md`](reports/evaluation.md) · raw metrics: [`reports/evaluation.json`](reports/evaluation.json)
@@ -93,12 +93,18 @@ Confusion matrices: [`reports/confusion_sentiment_svc.png`](reports/confusion_se
 - Python **3.13+**
 - [uv](https://docs.astral.sh/uv/)
 - PostgreSQL (local or hosted)
-- [Ollama](https://ollama.com/) for RAG
+- [Ollama](https://ollama.com/) for local RAG (default), or a Groq API key for hosted deployment
 
 ### 1. Install dependencies
 
 ```bash
 uv sync
+```
+
+Notebooks and evaluation tooling (`jupyter`, `matplotlib`, `datasets`) are a separate group so the runtime image stays lean:
+
+```bash
+uv sync --group notebooks
 ```
 
 ### 2. Configure environment
@@ -123,6 +129,12 @@ Edit `.env`:
 | `PINECONE_API_KEY` | Pinecone API key |
 | `PINECONE_INDEX_NAME` | Pinecone index (384 dimensions, cosine) |
 | `PINECONE_SIMILARITY_THRESHOLD` | Minimum score for search results (default `0.60`) |
+| `CORS_ORIGINS` | Comma-separated allowed origins (set to the Vercel URL in production) |
+| `API_KEY` | Required in production; enables `X-API-Key` protection on write endpoints |
+| `LLM_PROVIDER` | `ollama` for local dev (default) or `groq` for hosted deployment |
+| `OLLAMA_MODEL` | Local Ollama model (default `qwen2.5:3b`) |
+| `GROQ_API_KEY` | Groq API key (only when `LLM_PROVIDER=groq`) |
+| `GROQ_MODEL` | Groq model (default `llama-3.1-8b-instant`) |
 
 ### 3. Create the database schema
 
@@ -150,6 +162,20 @@ uv run uvicorn app.main:app --reload
 ```bash
 uv run python -m scripts.backfill_vectors
 ```
+
+### Run with Docker (optional)
+
+```bash
+docker compose up --build
+```
+
+This builds the API image, starts PostgreSQL 16, applies migrations, and serves the API at <http://localhost:8000> (container port `7860`). Notes:
+
+- The image installs **CPU-only PyTorch** and **pre-baked NLTK data** from `docker/nltk_data/*.zip`, so the build never downloads CUDA wheels or NLTK corpora from GitHub.
+- Notebook-only packages (`jupyter`, `matplotlib`, `datasets`) live in the `notebooks` group and are not installed in the image.
+- Ollama is not reachable from inside the container. For RAG under Docker, set `LLM_PROVIDER=groq` and `GROQ_API_KEY` in `.env`, or run the API outside Docker with local Ollama.
+- If host port `5432` is already in use, stop local PostgreSQL or change the Compose port mapping.
+- The first build still downloads Python wheels and the MiniLM embedding model (~90 MB) on the first search.
 
 ---
 
@@ -193,6 +219,10 @@ curl -X POST http://127.0.0.1:8000/tickets \
 ```
 
 Each prediction endpoint also accepts `"model": "svc" | "logistic" | "transformer"` (priority: `svc` / `logistic`) and returns top-3 alternatives.
+
+### Write protection
+
+When `API_KEY` is set, `POST /tickets`, `PUT /tickets/{id}`, and `DELETE /tickets/{id}` require an `X-API-Key` header. The setting is **required when `APP_ENV=production`**, so a deployed Space cannot start without it. Read endpoints and the AI demo endpoints (`/tickets/search`, `/tickets/analyze`, `/tickets/ask`) stay public so the portfolio UI works without a login; Groq's free-tier rate limits cap abuse.
 
 ### Unified analysis
 
@@ -253,7 +283,7 @@ Transformer pipelines are lazy-loaded on first use, keeping API startup around 2
 - **Embeddings:** `sentence-transformers/all-MiniLM-L6-v2`, normalized to 384 dimensions.
 - **Vector store:** Pinecone cosine index; ticket IDs use the stable key `ticket-<id>`.
 - **Search:** queries are embedded and filtered by `PINECONE_SIMILARITY_THRESHOLD`.
-- **RAG:** top-k tickets become context for `qwen2.5:3b` via Ollama. The prompt forbids unsupported facts and asks for a short, focused answer. Sources are returned with the response.
+- **RAG:** top-k tickets become context for a local or hosted LLM. `LLM_PROVIDER=ollama` uses a local Ollama model (`OLLAMA_MODEL`, default `qwen2.5:3b`); `LLM_PROVIDER=groq` uses Groq (`GROQ_MODEL`) for deployed environments. The prompt forbids unsupported facts and asks for a short, focused answer. Sources are returned with the response.
 
 ---
 
@@ -310,6 +340,8 @@ customer-support-ai/
 
 Train models with `python -m app.ai.intent.train`, `python -m app.ai.sentiment.train`, or `python -m app.ai.priority.train`.
 
+`evaluate_models` and `download_sentiment` need the `notebooks` group, e.g. `uv run --group notebooks python -m scripts.evaluate_models`.
+
 ---
 
 ## Datasets
@@ -329,8 +361,10 @@ Train models with `python -m app.ai.intent.train`, `python -m app.ai.sentiment.t
 - [x] Embeddings + Pinecone semantic search
 - [x] RAG endpoint with Ollama
 - [x] Automated tests + model evaluation
+- [x] API-key protection for write endpoints
 - [ ] Authentication (JWT) and user roles
-- [ ] Docker + deployment
+- [x] Docker image + local Compose stack
+- [ ] Hosted deployment (Hugging Face Spaces + Neon)
 - [ ] React frontend
 - [ ] Transformer-based sentiment evaluation
 - [ ] LLM provider abstraction (Ollama / hosted APIs)

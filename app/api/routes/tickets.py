@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session
-from app.api.dependencies import get_db
+from app.api.dependencies import get_db, require_api_key
 from fastapi import APIRouter, Depends, status
 from app.services.rag_service import answer_query
 from app.schemas.rag import RAGRequest, RAGResponse
@@ -10,7 +10,12 @@ from app.services.ticket_service import create_ticket, get_all_tickets, get_tick
 
 router = APIRouter(prefix = '/tickets', tags = ['Tickets'])
 
-@router.post('', response_model = TicketResponse, status_code = status.HTTP_201_CREATED)
+@router.post(
+    '',
+    response_model = TicketResponse,
+    status_code = status.HTTP_201_CREATED,
+    dependencies = [Depends(require_api_key)],
+)
 def create_new_ticket(ticket: TicketCreate, db: Session = Depends(get_db)):
     return create_ticket(db, ticket)
 
@@ -22,7 +27,11 @@ def get_tickets(db: Session = Depends(get_db)):
 def get_ticket_by_id(ticket_id: int, db: Session = Depends(get_db)):
     return get_ticket_or_404(db, ticket_id)
 
-@router.delete('/{ticket_id}', status_code = status.HTTP_204_NO_CONTENT)
+@router.delete(
+    '/{ticket_id}',
+    status_code = status.HTTP_204_NO_CONTENT,
+    dependencies = [Depends(require_api_key)],
+)
 def delete_ticket_endpoint(ticket_id: int, db: Session = Depends(get_db)):
     ticket = get_ticket_or_404(db, ticket_id)
 
@@ -31,7 +40,11 @@ def delete_ticket_endpoint(ticket_id: int, db: Session = Depends(get_db)):
 
     delete_ticket(ticket_id)
 
-@router.put('/{ticket_id}', response_model = TicketResponse)
+@router.put(
+    '/{ticket_id}',
+    response_model = TicketResponse,
+    dependencies = [Depends(require_api_key)],
+)
 def update_ticket_endpoint(ticket_id: int, ticket_data: TicketUpdate, db: Session = Depends(get_db)):
     ticket = get_ticket_or_404(db, ticket_id)
 

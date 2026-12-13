@@ -5,9 +5,12 @@
 > verified end-to-end against PostgreSQL, Pinecone, and a local Ollama instance (`qwen2.5:3b`).
 > `POST /tickets/analyze` performs intent, sentiment, and priority prediction plus
 > retrieval and generation in a single request.
-> The project now has 44 automated tests (89% statement coverage) and a reproducible
+> The project now has 53 automated tests (89% statement coverage) and a reproducible
 > evaluation harness (`scripts/evaluate_models.py`) whose metrics live in `reports/`.
-> Remaining: authentication, Docker/deployment (Milestone 9), and the React frontend (Milestone 10).
+> Docker image + local Compose stack are built and verified (`/health`, `/docs`, classifiers).
+> Write endpoints are protected by an optional `X-API-Key` (mandatory when `APP_ENV=production`).
+> Remaining: hosted deployment (HF Spaces + Neon), JWT/user roles, and the React frontend
+> (Milestones 9–10).
 > The roadmap below is kept as the original plan; "Upcoming" sections are historical.
 
 ## Current Architecture
