@@ -134,7 +134,7 @@ Edit `.env`:
 | `LLM_PROVIDER` | `ollama` for local dev (default) or `groq` for hosted deployment |
 | `OLLAMA_MODEL` | Local Ollama model (default `qwen2.5:3b`) |
 | `GROQ_API_KEY` | Groq API key (only when `LLM_PROVIDER=groq`) |
-| `GROQ_MODEL` | Groq model (default `llama-3.1-8b-instant`) |
+| `GROQ_MODEL` | Groq model (default `openai/gpt-oss-20b`) |
 
 ### 3. Create the database schema
 

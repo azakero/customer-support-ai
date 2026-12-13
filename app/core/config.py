@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     llm_provider: str = "ollama"  # "ollama" (local) or "groq" (hosted)
     ollama_model: str = "qwen2.5:3b"
     groq_api_key: str | None = None
-    groq_model: str = "llama-3.1-8b-instant"
+    groq_model: str = "openai/gpt-oss-20b"
 
     model_config = SettingsConfigDict(
         env_file=".env",

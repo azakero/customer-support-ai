@@ -7,14 +7,20 @@ models), so `pytest` runs fast and needs no API keys or services.
 
 import os
 
-# Set safe defaults before importing the app so tests work even without .env.
-os.environ.setdefault("APP_NAME", "Customer Support AI Test")
-os.environ.setdefault("APP_VERSION", "0.0.0-test")
-os.environ.setdefault("APP_ENV", "test")
-os.environ.setdefault("DEBUG", "False")
-os.environ.setdefault("DATABASE_URL", "sqlite://")
-os.environ.setdefault("PINECONE_API_KEY", "test-pinecone-key")
-os.environ.setdefault("PINECONE_INDEX_NAME", "test-index")
+# Force a hermetic test environment. These are assigned (not `setdefault`)
+# because real environment variables and `.env` values would otherwise leak in
+# and make tests depend on local configuration (for example, a local API_KEY
+# would enable auth and break write-endpoint tests).
+os.environ["APP_NAME"] = "Customer Support AI Test"
+os.environ["APP_VERSION"] = "0.0.0-test"
+os.environ["APP_ENV"] = "test"
+os.environ["DEBUG"] = "False"
+os.environ["DATABASE_URL"] = "sqlite://"
+os.environ["PINECONE_API_KEY"] = "test-pinecone-key"
+os.environ["PINECONE_INDEX_NAME"] = "test-index"
+os.environ["API_KEY"] = ""
+os.environ["LLM_PROVIDER"] = "ollama"
+os.environ["GROQ_API_KEY"] = ""
 
 import pytest
 from fastapi.testclient import TestClient
