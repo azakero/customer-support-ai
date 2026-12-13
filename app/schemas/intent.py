@@ -1,11 +1,14 @@
 from enum import Enum
 from pydantic import BaseModel
 
+from app.core.config import settings
+
 
 class IntentModel(str, Enum):
     LOGISTIC    = "logistic"
     SVC         = "svc"
-    TRANSFORMER = 'transformer'
+    if settings.transformer_models_enabled:
+        TRANSFORMER = 'transformer'
 
 
 class IntentRequest(BaseModel):

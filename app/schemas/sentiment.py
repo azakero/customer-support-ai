@@ -1,6 +1,8 @@
 from enum import Enum
 from pydantic import BaseModel
 
+from app.core.config import settings
+
 
 class Sentiments(str, Enum):
     NEGATIVE    = 'negative'
@@ -11,7 +13,8 @@ class Sentiments(str, Enum):
 class SentimentModel(str, Enum):
     LOGISTIC    = "logistic"
     SVC         = "svc"
-    TRANSFORMER = 'transformer'
+    if settings.transformer_models_enabled:
+        TRANSFORMER = 'transformer'
 
 
 class SentimentRequest(BaseModel):

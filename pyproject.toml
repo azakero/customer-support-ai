@@ -11,15 +11,11 @@ dependencies = [
     "joblib>=1.5.3",
     "nltk>=3.10.0",
     "ollama>=0.6.2",
-    "pandas>=3.0.3",
     "pinecone>=9.1.0",
     "psycopg[binary]>=3.3.4",
     "pydantic-settings>=2.14.2",
     "scikit-learn>=1.9.0",
-    "sentence-transformers>=6.0.0",
     "sqlalchemy>=2.0.51",
-    "torch>=2.13.0",
-    "transformers>=5.15.0",
     "uvicorn>=0.50.0",
 ]
 
@@ -31,11 +27,16 @@ dev = [
 ]
 
 # Heavy, notebook/script-only tooling. Not installed in the runtime image.
+# Includes PyTorch/transformers for running the optional local transformer
+# classifiers and pandas for the training/evaluation scripts.
 # Install locally with: uv sync --group notebooks
 notebooks = [
     "datasets>=5.0.0",
     "jupyter>=1.1.1",
     "matplotlib>=3.11.0",
+    "pandas>=3.0.3",
+    "torch>=2.13.0",
+    "transformers>=5.15.0",
 ]
 
 [tool.pytest.ini_options]

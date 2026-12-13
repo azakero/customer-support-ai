@@ -1,10 +1,41 @@
-from sentence_transformers import SentenceTransformer
+"""Generate text embeddings with Pinecone's hosted inference API.
 
-MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
+The API is deployed on a 512 MB free instance, which cannot hold PyTorch, a
+sentence-transformers model and the scikit-learn classifiers at the same time.
+Pinecone's Starter plan includes a monthly embedding quota, so the model runs
+remotely instead of in-process.
 
-model = SentenceTransformer(MODEL_NAME)
+Indexing and searching must use the same model and dimension. Changing
+``EMBEDDING_MODEL`` or ``EMBEDDING_DIMENSION`` requires re-indexing every
+ticket, and the dimension must match the Pinecone index.
+"""
 
-def generate_embedding(text: str) -> list[float]:
-    embedding = model.encode(text, normalize_embeddings = True)
+from app.core.config import settings
+from app.services.pinecone import get_client
 
-    return embedding.tolist()
+VALID_INPUT_TYPES = {"passage", "query"}
+
+
+def generate_embedding(text: str, input_type: str = "passage") -> list[float]:
+    """Embed one piece of text.
+
+    ``input_type="passage"`` is used when storing a ticket;
+    ``input_type="query"`` is used when searching, because many hosted models
+    embed the two sides asymmetrically.
+    """
+    if input_type not in VALID_INPUT_TYPES:
+        raise ValueError(
+            f"Unsupported input_type {input_type!r}. "
+            f"Choose one of: {', '.join(sorted(VALID_INPUT_TYPES))}."
+        )
+
+    response = get_client().inference.embed(
+        model=settings.embedding_model,
+        inputs=[text],
+        parameters={
+            "input_type": input_type,
+            "dimension": settings.embedding_dimension,
+        },
+    )
+
+    return response.data[0].values

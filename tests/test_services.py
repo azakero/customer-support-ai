@@ -93,15 +93,20 @@ def test_search_tickets_passes_query_options(monkeypatch):
 
 
 def test_search_similar_tickets_filters_by_threshold(monkeypatch):
-    monkeypatch.setattr(ticket_service, "generate_embedding", lambda query: [0.1])
+    monkeypatch.setattr(
+        ticket_service,
+        "generate_embedding",
+        lambda query, input_type="passage": [0.1],
+    )
+    threshold = settings.pinecone_similarity_threshold
     monkeypatch.setattr(
         ticket_service,
         "search_tickets",
         lambda embedding, top_k: {
             "matches": [
                 {"score": 0.9, "metadata": {"ticket_id": 1}},
-                {"score": 0.59, "metadata": {"ticket_id": 2}},
-                {"score": settings.pinecone_similarity_threshold, "metadata": {"ticket_id": 3}},
+                {"score": threshold - 0.01, "metadata": {"ticket_id": 2}},
+                {"score": threshold, "metadata": {"ticket_id": 3}},
             ]
         },
     )

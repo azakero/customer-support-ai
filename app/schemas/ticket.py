@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from app.core.config import settings
 from app.schemas.rag import RAGSource
 
 TicketText = Annotated[
@@ -22,7 +23,14 @@ SearchQuery = Annotated[
     ),
 ]
 
-AIModel = Literal['svc', 'logistic', 'transformer']
+# The transformer option is local-only: the production image excludes PyTorch,
+# so advertising it there would just produce validation errors. The enum is
+# built at import time from APP_ENV, which also keeps it out of the OpenAPI docs.
+AIModel = (
+    Literal['svc', 'logistic', 'transformer']
+    if settings.transformer_models_enabled
+    else Literal['svc', 'logistic']
+)
 PriorityModel = Literal['svc', 'logistic']
 
 class TicketCreate(BaseModel):

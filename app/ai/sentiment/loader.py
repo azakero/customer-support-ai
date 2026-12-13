@@ -3,6 +3,8 @@ from pathlib import Path
 
 import joblib
 
+from app.ai.errors import ModelUnavailableError
+
 BASE_DIR = Path(__file__).resolve().parents[3]
 MODEL_DIR = BASE_DIR / "models" / "sentiment"
 MODEL_NAME = "cardiffnlp/twitter-roberta-base-sentiment-latest"
@@ -40,7 +42,14 @@ svc_tfidf_vectorizer = joblib.load(
 @lru_cache(maxsize=1)
 def get_sentiment_pipeline():
     """Load the transformer lazily on first use."""
-    from transformers import pipeline
+    try:
+        from transformers import pipeline
+    except ImportError as exc:
+        raise ModelUnavailableError(
+            "Transformer models are not installed in this deployment. "
+            "Use sentiment_model='svc' or 'logistic'. To run them locally, "
+            "install the notebooks group: uv sync --group notebooks."
+        ) from exc
 
     return pipeline(
         "sentiment-analysis",

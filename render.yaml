@@ -1,0 +1,46 @@
+# Render Blueprint for the FastAPI backend.
+#
+# Create it from the Render dashboard: New > Blueprint > select this repository.
+# Render prompts for every `sync: false` value during creation, so no secrets
+# live in this file.
+services:
+  - type: web
+    name: customer-support-ai
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: APP_NAME
+        value: Customer Support AI API
+      - key: APP_VERSION
+        value: "0.1.0"
+      - key: APP_ENV
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: LLM_PROVIDER
+        value: groq
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-20b
+      - key: PINECONE_INDEX_NAME
+        value: customer-support-tickets
+      - key: PINECONE_SIMILARITY_THRESHOLD
+        value: "0.25"
+      - key: EMBEDDING_MODEL
+        value: llama-text-embed-v2
+      - key: EMBEDDING_DIMENSION
+        value: "384"
+      - key: CORS_ORIGINS
+        value: http://localhost:5173
+      # Secrets: filled in the Render dashboard, never committed.
+      - key: DATABASE_URL
+        sync: false
+      - key: PINECONE_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: API_KEY
+        sync: false

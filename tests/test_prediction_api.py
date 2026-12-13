@@ -2,6 +2,8 @@
 
 import pytest
 
+from app.ai.errors import ModelUnavailableError
+
 
 def test_intent_prediction(client, make_prediction, monkeypatch):
     monkeypatch.setattr(
@@ -67,6 +69,21 @@ def test_prediction_rejects_unsupported_models(client, path, payload):
     response = client.post(path, json=payload)
 
     assert response.status_code == 422
+
+
+def test_unavailable_transformer_model_returns_503(client, monkeypatch):
+    def unavailable(text, model):
+        raise ModelUnavailableError("Transformer models are not installed")
+
+    monkeypatch.setattr("app.api.routes.intent.predict_intent", unavailable)
+
+    response = client.post(
+        "/intent/predict",
+        json={"customer_message": "I lost my card", "model": "transformer"},
+    )
+
+    assert response.status_code == 503
+    assert "not installed" in response.json()["detail"]
 
 
 @pytest.mark.parametrize(

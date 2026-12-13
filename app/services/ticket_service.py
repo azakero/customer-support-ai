@@ -126,7 +126,7 @@ def get_ticket_or_404(db: Session, ticket_id: int) -> Ticket:
     return ticket
 
 def search_similar_tickets(query: str, top_k: int):
-    embedding = generate_embedding(query)
+    embedding = generate_embedding(query, input_type='query')
 
     results = search_tickets(embedding = embedding, top_k = top_k)
 
