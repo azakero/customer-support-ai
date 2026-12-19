@@ -34,7 +34,7 @@ services:
       - key: EMBEDDING_DIMENSION
         value: "384"
       - key: CORS_ORIGINS
-        value: http://localhost:5173
+        value: http://localhost:5173,http://127.0.0.1:5173,https://support-signal-two.vercel.app
       # Secrets: filled in the Render dashboard, never committed.
       - key: DATABASE_URL
         sync: false
