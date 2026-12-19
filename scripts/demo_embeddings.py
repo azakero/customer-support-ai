@@ -1,3 +1,8 @@
+"""Ad-hoc Pinecone query demo: embeds three sample sentences and prints top matches.
+
+Run with ``uv run python -m scripts.demo_embeddings``. Useful for sanity-checking
+which tickets the hosted embedding model retrieves (prints ID, score, text).
+"""
 from app.ai.embeddings.model import generate_embedding
 from app.services.pinecone import get_index
 

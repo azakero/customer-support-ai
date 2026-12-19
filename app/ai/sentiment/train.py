@@ -1,3 +1,11 @@
+"""Train and evaluate the sentiment classifier (TF-IDF + calibrated LinearSVC).
+
+Run from the project root: ``uv run python -m app.ai.sentiment.train``.
+Reads ``datasets/raw/sentiment_train.csv`` and ``sentiment_test.csv`` (labels
+0=negative, 1=neutral, 2=positive), prints evaluation metrics, then overwrites
+``models/sentiment/sentiment_classifier_svc.joblib`` and its TF-IDF vectorizer.
+"""
+
 import joblib
 import pandas as pd
 from pathlib import Path

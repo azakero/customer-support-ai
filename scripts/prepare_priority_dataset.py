@@ -66,6 +66,11 @@ MEDIUM_PRIORITY_PATTERNS = [
 
 
 def contains_pattern(text: str, patterns: list[str]) -> bool:
+    """Return True if any regex pattern matches anywhere in ``text``.
+
+    Example: ``contains_pattern("my card was stolen", HIGH_PRIORITY_PATTERNS)``
+    -> ``True``.
+    """
     return any(
         re.search(pattern, text)
         for pattern in patterns
@@ -78,6 +83,10 @@ def assign_priority(text: str) -> str:
 
     High priority takes precedence over medium.
     Everything else is considered low priority.
+
+    Example: ``assign_priority("Someone stole my card")`` -> ``"high"``;
+    ``assign_priority("My refund failed")`` -> ``"medium"``;
+    ``assign_priority("How do I change my address?")`` -> ``"low"``.
     """
 
     text = str(text).lower()

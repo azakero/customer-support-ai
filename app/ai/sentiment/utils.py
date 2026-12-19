@@ -1,4 +1,12 @@
+"""Preprocessing specific to the sentiment classifier.
+
+Keeps ``!``, ``?`` and apostrophes because they carry sentiment signal
+(for example "don't" or "really?!"), unlike the intent preprocessor which
+strips all punctuation.
+"""
+
 import re
+
 from app.ai.preprocess import (
     clean_text,
 )
@@ -6,6 +14,9 @@ from app.ai.preprocess import (
 def preprocess_for_sentiment(text: str) -> str:
     """
     Clean text before TF-IDF vectorization.
+
+    Example: ``preprocess_for_sentiment("I DON'T like this @app! http://x")``
+    -> ``"i don't like this !"``.
     """
     # Convert to string and clean using the clean_text function
     text = str(text)

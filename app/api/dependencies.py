@@ -27,6 +27,11 @@ def require_api_key(
 
 
 def get_db() -> Generator[Session, None, None]:
+    """Yield one SQLAlchemy session per request and close it afterwards.
+
+    Example usage in a route: ``db: Session = Depends(get_db)``. The caller
+    never constructs or closes the session manually.
+    """
     db = SessionLocal()
 
     try:

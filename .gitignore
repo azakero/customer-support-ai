@@ -50,3 +50,11 @@ models/**/*.pt
 # The derived train/test CSVs are kept; these are not needed in git.
 datasets/raw/twitter_full.csv
 datasets/processed/customer_support_clean.csv
+
+# Frontend
+node_modules/
+frontend/dist/
+frontend/.env.local
+
+# Private local notes (for my own study, never commit)
+LOCAL_ARCHITECTURE.md

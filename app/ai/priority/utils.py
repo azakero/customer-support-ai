@@ -1,3 +1,9 @@
+"""Preprocessing specific to the priority classifier.
+
+Unlike intent, stop words are kept and punctuation is preserved, so urgent
+signals such as "not working!!!" or "why?" are not lost.
+"""
+
 from app.ai.preprocess import clean_text, tokenize_text, process_tokens
 
 def preprocess_for_priority(text: str) -> str:
@@ -5,6 +11,9 @@ def preprocess_for_priority(text: str) -> str:
     Preprocess text for priority classification.
 
     Reuses the project's shared preprocessing pipeline.
+
+    Example: ``preprocess_for_priority("My card was STOLEN!!")`` ->
+    ``"my card be steal ! !"`` (stop words and punctuation kept).
     """
 
     text = clean_text(

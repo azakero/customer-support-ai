@@ -4,6 +4,14 @@ from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy import DateTime, Float, Integer, String, Text
 
 class Ticket(Base):
+    """SQLAlchemy model for the ``tickets`` table.
+
+    Stores the raw message plus the predictions made at creation/update time.
+    Example row: ``id=8, text="Why was I charged twice for the same
+    transaction?", intent="transaction_charged_twice", intent_confidence=0.63,
+    sentiment="neutral", sentiment_confidence=0.59,
+    priority="low", priority_confidence=0.99, created_at=2026-12-13T14:51:16``.
+    """
     __tablename__ = 'tickets'
 
     id: Mapped[int] = mapped_column(

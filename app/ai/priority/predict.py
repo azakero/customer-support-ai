@@ -1,3 +1,5 @@
+"""Run priority classification (low, medium, high) with svc or logistic."""
+
 import numpy as np
 
 from app.ai.priority.loader import (
@@ -36,6 +38,11 @@ def predict_priority(text: str, model: str = "svc") -> dict:
     Returns:
         Dictionary containing the model, predicted priority,
         confidence, and top 3 predictions.
+
+    Example: ``predict_priority("Someone stole my card", model="svc")`` ->
+    ``{"model": "svc", "priority": "high", "confidence": 0.99,
+    "top_predictions": [{"priority": "high", "confidence": 0.99},
+    {"priority": "medium", "confidence": 0.01}, ...]}``.
     """
 
     # ---------------------------------------------------------

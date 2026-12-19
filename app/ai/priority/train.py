@@ -1,3 +1,13 @@
+"""Train and evaluate the priority classifier (TF-IDF + calibrated LinearSVC).
+
+Run from the project root: ``uv run python -m app.ai.priority.train``.
+Reads ``datasets/processed/priority_train.csv`` and ``priority_test.csv``
+(labels low/medium/high), prints evaluation metrics, then overwrites
+``models/priority/priority_classifier_svc.joblib`` and its TF-IDF vectorizer.
+Priority labels are weakly supervised (derived from rule keywords + intent),
+so the very high accuracy mostly reflects that simple label definition.
+"""
+
 import joblib
 import pandas as pd
 from pathlib import Path

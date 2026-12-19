@@ -9,6 +9,9 @@ Usage (against a deployed instance):
 The script uses only the standard library, talks to the public API (so the
 classifiers and vector upsert run exactly as they do for real clients), and is
 idempotent: tickets whose text already exists are skipped.
+
+It seeds 30 curated demo tickets covering intent, sentiment, priority, similar
+ticket retrieval, and grounded answers.
 """
 
 import json
@@ -33,10 +36,34 @@ DEMO_TICKETS = [
     "I was charged a fee for withdrawing cash",
     "I want to know how to change my registered phone number",
     "Which countries can I use my card in?",
+    "I received a notification that my card was used in another country, but I still have it with me",
+    "My card was swallowed by the ATM this morning",
+    "I tried to top up my account three times and the money never arrived",
+    "I sent money to my sister yesterday but she says it hasn't arrived",
+    "My transfer has been pending since Monday morning, can you check what's happening?",
+    "Please cancel the transfer I made an hour ago by mistake",
+    "I requested a refund two weeks ago and still haven't received it",
+    "How can I check the status of my refund request?",
+    "My virtual card is not working when I try to pay online",
+    "I want to close my account and delete all my data",
+    "How do I activate my new card?",
+    "I think I was charged an unfair exchange rate on my last payment",
+    "The app won't let me add a new beneficiary",
+    "I applied for a physical card last week, when will it arrive?",
+    "I want to update my email address on my account",
+    "I'd like to change my PIN to something easier to remember",
+    "Thank you, my replacement card arrived today and everything works perfectly",
+    "Your support team resolved my issue quickly, I really appreciate it",
 ]
 
 
 def request(method: str, path: str, payload: dict | None = None) -> object:
+    """Send one JSON request to the API and return the decoded response.
+
+    Example: ``request("GET", "/tickets")`` -> list of ticket dicts;
+    ``request("POST", "/tickets", {"text": "My card was stolen"})`` -> the
+    created ticket dict. Sends ``X-API-Key`` when ``API_KEY`` is set.
+    """
     data = json.dumps(payload).encode() if payload is not None else None
     headers = {"Content-Type": "application/json"}
 
@@ -59,6 +86,12 @@ def request(method: str, path: str, payload: dict | None = None) -> object:
 
 
 def main() -> None:
+    """Create only the demo tickets whose exact text is not stored yet.
+
+    Example output: ``create #16 My card was stolen...`` for each new ticket,
+    then ``Done: 18 created, 12 already present (...)``. Re-running the script
+    creates nothing new because it checks ``GET /tickets`` first.
+    """
     tickets = request("GET", "/tickets")
     existing = {ticket["text"] for ticket in tickets}
 

@@ -13,7 +13,13 @@ from app.services.ticket_service import search_similar_tickets
 
 
 def _to_prediction(result: dict, field: str) -> dict:
-    """Normalize a model result to the shared ``{label, confidence, ...}`` shape."""
+    """Normalize a model result to the shared ``{label, confidence, ...}`` shape.
+
+    Example: ``_to_prediction({"intent": "lost_or_stolen_card", "confidence":
+    0.81, "top_predictions": [...]}, "intent")`` returns ``{"label":
+    "lost_or_stolen_card", "confidence": 0.81, "top_predictions": [{"label":
+    "lost_or_stolen_card", "confidence": 0.81}, ...]}``.
+    """
     return {
         'label'             : result[field],
         'confidence'        : result['confidence'],
@@ -28,6 +34,12 @@ def _to_prediction(result: dict, field: str) -> dict:
 
 
 def _format_match(match: dict) -> dict:
+    """Turn one Pinecone match into the public search-result shape.
+
+    Example output: ``{"ticket_id": 16, "score": 0.458, "text": "I received a
+    notification...", "intent": "exchange_via_app", "sentiment": "negative",
+    "priority": "medium"}``; missing metadata fields become None.
+    """
     metadata = match['metadata']
 
     return {
@@ -47,6 +59,15 @@ def analyze_ticket(
     sentiment_model: str = 'svc',
     priority_model: str = 'svc',
 ) -> dict:
+    """Run classifiers, retrieval, and RAG for one message without saving it.
+
+    Example for "My card was stolen while I was traveling": returns ``{
+    "text": "...", "intent": {"label": "lost_or_stolen_card", "confidence":
+    0.81, "top_predictions": [...]}, "sentiment": {"label": "negative", ...},
+    "priority": {"label": "high", ...}, "similar_tickets": [{"ticket_id": 16,
+    "score": 0.458, ...}], "answer": "...", "sources": [{"ticket_id": 16,
+    "score": 0.458}, ...]}``. Nothing is written to Postgres or Pinecone.
+    """
     intent_result = predict_intent(text, model=intent_model)
     sentiment_result = predict_sentiment(text, model=sentiment_model)
     priority_result = predict_priority(text, model=priority_model)

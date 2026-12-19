@@ -1,3 +1,5 @@
+"""Run sentiment classification with a selected model (svc, logistic, transformer)."""
+
 import numpy as np
 from app.ai.sentiment.loader import (
     logistic_sentiment_model,
@@ -32,6 +34,11 @@ def predict_sentiment(text: str, model: str = "svc") -> dict:
     Returns:
         Dictionary containing the model, predicted sentiment,
         confidence, and top 3 predictions.
+
+    Example: ``predict_sentiment("I love this app, thank you!", model="svc")``
+    -> ``{"model": "svc", "sentiment": "positive", "confidence": 0.96,
+    "top_predictions": [{"sentiment": "positive", "confidence": 0.96},
+    {"sentiment": "neutral", "confidence": 0.03}, ...]}``.
     """
 
     if model not in SUPPORTED_MODELS:

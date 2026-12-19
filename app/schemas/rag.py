@@ -13,6 +13,11 @@ RAGQuery = Annotated[
 
 
 class RAGRequest(BaseModel):
+    """Request body for ``POST /tickets/ask``.
+
+    Example: ``{"query": "How do I report a stolen card?", "top_k": 3}``.
+    """
+
     query: RAGQuery
 
     top_k: int = Field(
@@ -23,11 +28,22 @@ class RAGRequest(BaseModel):
 
 
 class RAGSource(BaseModel):
+    """A retrieved ticket used as context, with its similarity score.
+
+    Example: ``{"ticket_id": 8, "score": 0.632}``.
+    """
+
     ticket_id: int
     score: float
 
 
 class RAGResponse(BaseModel):
+    """Response for ``POST /tickets/ask``.
+
+    Example: ``{"query": "I was charged twice...", "answer": "We're sorry you
+    see a duplicate charge...", "sources": [{"ticket_id": 8, "score": 0.632}]}``.
+    """
+
     query: str
     answer: str
     sources: list[RAGSource]

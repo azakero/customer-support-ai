@@ -1,3 +1,10 @@
+"""FastAPI application entry point.
+
+Creates the app, enables CORS for the allowed frontend origins, registers the
+feature routers (tickets, intent, sentiment, priority), and exposes simple
+root/health endpoints. Example: ``GET /health`` -> ``{"status": "healthy"}``.
+"""
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -33,6 +40,11 @@ def model_unavailable_handler(
     request: Request,
     exc: ModelUnavailableError,
 ) -> JSONResponse:
+    """Turn "optional transformer not installed" into a clean HTTP 503.
+
+    Example response: ``{"detail": "Transformer models are not installed..."}``
+    instead of an unhandled 500 traceback.
+    """
     return JSONResponse(
         status_code=503,
         content={"detail": str(exc)},
@@ -41,6 +53,11 @@ def model_unavailable_handler(
 
 @app.get("/")
 def root():
+    """Small landing payload for browsers hitting the API root.
+
+    Example: ``{"message": "Customer Support AI API", "version": "0.1.0",
+    "docs": "/docs"}``.
+    """
     return {
         "message": settings.app_name,
         "version": settings.app_version,
@@ -50,6 +67,10 @@ def root():
 
 @app.get("/health")
 def health():
+    """Liveness probe used by Docker, Render, and local smoke tests.
+
+    Example response: ``{"status": "healthy"}``.
+    """
     return {
         "status": "healthy",
     }

@@ -1,3 +1,8 @@
+"""Load the saved priority models and TF-IDF vectorizers at import time.
+
+Priority supports only the two scikit-learn classifiers (no transformer).
+"""
+
 from pathlib import Path
 
 import joblib

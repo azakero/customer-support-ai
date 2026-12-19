@@ -97,6 +97,14 @@ TASKS = {
 
 
 def evaluate_model(task: str, model_name: str, config: dict, output_dir: Path, make_plots: bool) -> dict:
+    """Score one saved model on its test split and return a metrics dict.
+
+    Example return (intent svc): ``{"task": "intent", "model": "svc",
+    "n_samples": 3076, "accuracy": 0.8683, "macro_f1": 0.8684,
+    "weighted_f1": 0.8684, "per_class": {...}, "confusion_matrix": [[...]],
+    "top_confusions": [...], "confidence": {...}}``. Also saves a confusion
+    matrix PNG when ``make_plots`` is true and the task enables plots.
+    """
     model_file, vectorizer_file = config["models"][model_name]
 
     model = joblib.load(config["model_dir"] / model_file)
@@ -153,6 +161,11 @@ def evaluate_model(task: str, model_name: str, config: dict, output_dir: Path, m
 
 
 def top_confusions(cm: np.ndarray, labels: list, limit: int = 10) -> list[dict]:
+    """Return the largest off-diagonal confusion pairs from a confusion matrix.
+
+    Example: ``[{"true": "verify_my_identity", "predicted":
+    "why_verify_identity", "count": 12}, ...]`` sorted by count descending.
+    """
     off_diagonal = cm.copy()
     np.fill_diagonal(off_diagonal, 0)
 
@@ -201,6 +214,11 @@ def confidence_metrics(model, X, y_true: np.ndarray, y_pred: np.ndarray) -> dict
 
 
 def plot_confusion_matrix(cm: np.ndarray, display_labels: list[str], title: str, output_path: Path) -> None:
+    """Save a confusion matrix heatmap image to ``output_path``.
+
+    Example: writes ``reports/confusion_sentiment_svc.png`` and prints
+    ``saved reports/confusion_sentiment_svc.png``.
+    """
     display = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=display_labels)
     figure, axes = plt.subplots(figsize=(6, 5))
     display.plot(ax=axes, cmap="Blues", colorbar=False, values_format="d")
@@ -212,6 +230,12 @@ def plot_confusion_matrix(cm: np.ndarray, display_labels: list[str], title: str,
 
 
 def build_markdown(results: list[dict], generated_at: str) -> str:
+    """Render the evaluation results as the Markdown text written to ``reports/evaluation.md``.
+
+    Example output starts with ``# Model Evaluation`` followed by a summary
+    table (task, model, samples, accuracy, macro F1, weighted F1) and per-model
+    sections with confidence thresholds and confusions / per-class metrics.
+    """
     lines = [
         "# Model Evaluation",
         "",
@@ -304,6 +328,11 @@ def build_markdown(results: list[dict], generated_at: str) -> str:
 
 
 def main() -> None:
+    """Evaluate the requested tasks and write JSON + Markdown reports.
+
+    Example console summary: ``intent  svc  0.8683  0.8684  0.8684`` and
+    ``Wrote reports/evaluation.json`` / ``Wrote reports/evaluation.md``.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--tasks",

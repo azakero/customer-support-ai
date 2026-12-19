@@ -1,3 +1,10 @@
+"""Load and cache the saved sentiment models and TF-IDF vectorizers.
+
+The scikit-learn files are loaded once at import; the optional Hugging Face
+RoBERTa pipeline loads lazily on first use and raises a friendly
+``ModelUnavailableError`` when PyTorch/transformers are not installed.
+"""
+
 from functools import lru_cache
 from pathlib import Path
 
@@ -41,7 +48,11 @@ svc_tfidf_vectorizer = joblib.load(
 
 @lru_cache(maxsize=1)
 def get_sentiment_pipeline():
-    """Load the transformer lazily on first use."""
+    """Load the transformer lazily on first use.
+
+    Example: ``get_sentiment_pipeline()("I love it", top_k=3)`` ->
+    ``[{"label": "positive", "score": 0.97}, ...]``.
+    """
     try:
         from transformers import pipeline
     except ImportError as exc:

@@ -3,7 +3,7 @@
 Target architecture (all free tier):
 
 ```
-Browser / React (Vercel)
+Browser / Preact (Vercel)
         │  HTTPS, CORS
         ▼
 Render Web Service (Docker, free)  ──►  Groq API      (RAG answer generation)
@@ -34,9 +34,12 @@ docker compose up -d --build
 Invoke-RestMethod http://127.0.0.1:8000/health
 ```
 
-Last local result: **69 tests passed, 90% coverage**; slim image built
+Last result: **79 tests passed, 90% coverage**; slim image built
 (~1.2 GB); `/tickets/ask` answered through Groq (`openai/gpt-oss-20b`) with
-Pinecone sources produced by `llama-text-embed-v2`.
+Pinecone sources produced by `llama-text-embed-v2`. The hosted API was
+verified with 12 seeded demo tickets (search, RAG, and `/tickets/analyze`);
+the seed script now defines **30** (run step 5 against Render to add the
+remaining 18).
 
 > `llama-3.1-8b-instant` was retired by Groq and returns HTTP 404
 > (`model_not_found`). Keep `GROQ_MODEL=openai/gpt-oss-20b` unless you re-check
@@ -146,6 +149,7 @@ variables in the dashboard.
 | Variable | `LLM_PROVIDER` | `groq` |
 | Variable | `GROQ_MODEL` | `openai/gpt-oss-20b` |
 | Variable | `PINECONE_INDEX_NAME` | `customer-support-tickets` |
+| Variable | `PINECONE_NAMESPACE` | *(leave empty — default namespace for hosted data)* |
 | Variable | `PINECONE_SIMILARITY_THRESHOLD` | `0.25` |
 | Variable | `EMBEDDING_MODEL` | `llama-text-embed-v2` |
 | Variable | `EMBEDDING_DIMENSION` | `384` |
@@ -196,34 +200,52 @@ requests are fast.
 
 The Pinecone index stores **384-dim vectors keyed by ticket ID**, and
 `/tickets/ask` reads Pinecone only. Old vectors must be regenerated whenever the
-embedding model changes. Clear the index once, then create 12 tickets through
-the deployed API so every vector maps to a real Neon row:
+embedding model changes. If the index holds incompatible vectors, clear the
+production namespace once (from Render's Shell, where `PINECONE_NAMESPACE` is
+empty, run `python -m scripts.reset_vector_index --yes`). Then create the **30**
+demo tickets through the deployed API so every vector maps to a real Neon row:
 
 ```powershell
-uv run python -m scripts.reset_vector_index --yes
-
-$env:API_URL = "https://customer-support-ai.onrender.com"
+$env:API_URL = "https://customer-support-ai-0obz.onrender.com"   # your Render URL
 $env:API_KEY = "your-generated-app-key"
 uv run python -m scripts.seed_demo_tickets
 Remove-Item Env:API_URL, Env:API_KEY
 ```
 
 The script is idempotent (it skips texts that already exist), runs the
-classifiers, and indexes each ticket as `ticket-<id>`.
+classifiers, and indexes each ticket as `ticket-<id>`. Locally,
+`PINECONE_NAMESPACE=dev` keeps dev vectors in a separate namespace, so seeding
+or backfilling against a local database never changes the hosted demo vectors.
 
 ---
 
-## 6. Frontend + CORS
+## 6. Frontend (Vercel) + CORS
 
-After the React app is on Vercel, add its origin and let Render restart:
+The frontend lives in `frontend/` (Preact + Vite + TypeScript). It is read-only
+and **does not embed `API_KEY`**; it only calls public read/AI endpoints.
 
-```powershell
-# Render dashboard → service → Environment → CORS_ORIGINS
-# value: https://your-app.vercel.app,http://localhost:5173
-```
+1. In Vercel: **Add New → Project**, import `azakero/customer-support-ai`.
+2. Set **Root Directory** to `frontend`.
+3. Framework preset: **Vite**. Build command `npm run build`; output `dist`.
+4. `VITE_API_URL` is optional: production builds default to
+   `https://customer-support-ai-0obz.onrender.com`. Set it only to override.
+5. Deploy and note the Vercel URL (e.g. `https://customer-support-ai.vercel.app`).
+6. Add that origin to the API's CORS list, then let Render restart:
 
-The frontend sends `X-API-Key` only for write operations (create / update /
-delete). Reads and AI endpoints remain public.
+   ```powershell
+   # Render dashboard → service → Environment → CORS_ORIGINS
+   # value: https://your-app.vercel.app,http://localhost:5173
+   ```
+
+   (Or update the value in `render.yaml` and push; Render syncs the blueprint.)
+
+7. Smoke-check from the Vercel URL: `/tickets` loads 30 tickets; `/analyze`
+   returns predictions, answer, sources, and similar tickets; `/search` returns
+   results and the Grounded answer tab works; refreshing `/tickets/1` does not
+   404 (`vercel.json` rewrites to `index.html`).
+
+Local development: `cd frontend && npm install && npm run dev` (Vite on
+<http://localhost:5173>; on Windows use `npm.cmd` if `npm.ps1` is blocked).
 
 ---
 

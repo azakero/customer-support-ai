@@ -19,6 +19,11 @@ from app.services.vector_search import upsert_ticket
 
 
 def main() -> None:
+    """Embed every Postgres ticket and upsert it into the active namespace.
+
+    Example output: ``[1/30] ticket-4 indexed`` ... ``Done. indexed=30
+    failed=0``. Per-ticket failures are reported and do not stop the run.
+    """
     db = SessionLocal()
 
     try:

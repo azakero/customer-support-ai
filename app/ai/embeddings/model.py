@@ -22,6 +22,10 @@ def generate_embedding(text: str, input_type: str = "passage") -> list[float]:
     ``input_type="passage"`` is used when storing a ticket;
     ``input_type="query"`` is used when searching, because many hosted models
     embed the two sides asymmetrically.
+
+    Example: ``generate_embedding("My card was stolen", input_type="query")``
+    -> a list of 384 floats such as ``[0.0123, -0.0456, ...]``. The vector is
+    only meaningful for cosine similarity against vectors from the same model.
     """
     if input_type not in VALID_INPUT_TYPES:
         raise ValueError(

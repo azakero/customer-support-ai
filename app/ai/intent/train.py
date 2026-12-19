@@ -1,3 +1,11 @@
+"""Train and evaluate the intent classifier (TF-IDF + calibrated LinearSVC).
+
+Run from the project root: ``uv run python -m app.ai.intent.train``.
+Reads ``datasets/raw/banking77_train.csv`` and ``banking77_test.csv``, prints
+accuracy / classification report / confusion matrix / macro F1, then overwrites
+``models/intent/intent_classifier_svc.joblib`` and its TF-IDF vectorizer.
+"""
+
 import joblib
 import pandas as pd
 from pathlib import Path

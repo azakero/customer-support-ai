@@ -1,3 +1,11 @@
+"""Inspect where the sentiment classifier errs on the test set.
+
+Prints misclassification rate, a per-class classification report, and sample
+misclassified tweets grouped by confused pair (e.g. "Negative -> Neutral").
+Requires the ``notebooks`` group (pandas, scikit-learn); run with
+``uv run --group notebooks python -m scripts.analyze_sentiment``.
+"""
+
 from pathlib import Path
 
 import joblib

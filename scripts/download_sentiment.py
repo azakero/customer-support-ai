@@ -1,3 +1,9 @@
+"""Download the Tweet Sentiment Extraction dataset into ``datasets/raw/``.
+
+Requires the ``notebooks`` group (``datasets``, ``pandas``). Writes
+``sentiment_train.csv`` and ``sentiment_test.csv``; needs network access.
+"""
+
 from pathlib import Path
 
 from datasets import load_dataset

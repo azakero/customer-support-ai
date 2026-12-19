@@ -1,3 +1,5 @@
+"""Run intent classification with a selected model (svc, logistic, transformer)."""
+
 import numpy as np
 from app.ai.intent.loader import (
     logistic_intent_model,
@@ -22,6 +24,11 @@ def predict_intent(text: str, model: str = "svc") -> dict:
     Returns:
         Dictionary containing the model, predicted intent,
         confidence, and top 3 predictions.
+
+    Example: ``predict_intent("My card was stolen yesterday", model="svc")``
+    -> ``{"model": "svc", "intent": "lost_or_stolen_card", "confidence":
+    0.64, "top_predictions": [{"intent": "lost_or_stolen_card", "confidence":
+    0.64}, {"intent": "lost_or_stolen_phone", "confidence": 0.27}, ...]}``.
     """
 
     if model not in SUPPORTED_MODELS:

@@ -92,6 +92,39 @@ def test_search_tickets_passes_query_options(monkeypatch):
     }
 
 
+def test_vector_operations_pass_namespace_when_configured(monkeypatch):
+    fake = FakeIndex()
+    monkeypatch.setattr(vector_search, "get_index", lambda: fake)
+    monkeypatch.setattr(settings, "pinecone_namespace", "dev")
+
+    vector_search.upsert_ticket(
+        ticket_id=5,
+        embedding=[0.1],
+        text="My card was stolen",
+        intent=None,
+        sentiment=None,
+        priority=None,
+    )
+    vector_search.delete_ticket(5)
+    vector_search.search_tickets(embedding=[0.2], top_k=2)
+
+    assert fake.calls["upsert"]["namespace"] == "dev"
+    assert fake.calls["delete"] == {"ids": ["ticket-5"], "namespace": "dev"}
+    assert fake.calls["query"]["namespace"] == "dev"
+
+
+def test_vector_operations_omit_namespace_when_blank(monkeypatch):
+    fake = FakeIndex()
+    monkeypatch.setattr(vector_search, "get_index", lambda: fake)
+    monkeypatch.setattr(settings, "pinecone_namespace", "  ")
+
+    vector_search.delete_ticket(3)
+    vector_search.search_tickets(embedding=[0.2], top_k=2)
+
+    assert "namespace" not in fake.calls["delete"]
+    assert "namespace" not in fake.calls["query"]
+
+
 def test_search_similar_tickets_filters_by_threshold(monkeypatch):
     monkeypatch.setattr(
         ticket_service,
